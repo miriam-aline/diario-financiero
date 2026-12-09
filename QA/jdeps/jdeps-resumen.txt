@@ -1,0 +1,17 @@
+﻿classes -> target\lib\commons-csv-1.14.1.jar
+classes -> target\lib\jakarta.persistence-api-3.2.0.jar
+classes -> target\lib\jakarta.validation-api-3.1.1.jar
+classes -> java.base
+classes -> java.sql
+classes -> target\lib\slf4j-api-2.0.20.jar
+classes -> target\lib\spring-beans-7.1.0.jar
+classes -> target\lib\spring-boot-4.2.0.jar
+classes -> target\lib\spring-boot-autoconfigure-4.2.0.jar
+classes -> target\lib\spring-context-7.1.0.jar
+classes -> target\lib\spring-data-commons-4.2.0.jar
+classes -> target\lib\spring-data-jpa-4.2.0.jar
+classes -> target\lib\spring-jdbc-7.1.0.jar
+classes -> target\lib\spring-tx-7.1.0.jar
+classes -> target\lib\spring-web-7.1.0.jar
+classes -> target\lib\spring-webmvc-7.1.0.jar
+classes -> target\lib\tomcat-embed-core-11.0.27.jar

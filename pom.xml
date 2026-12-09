@@ -22,6 +22,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <commons-csv.version>1.14.1</commons-csv.version>
+        <archunit.version>1.4.1</archunit.version>
     </properties>
 
     <dependencies>
@@ -86,6 +87,14 @@
             <artifactId>spring-boot-starter-flyway-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- ArchUnit: reglas de arquitectura como pruebas -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -138,21 +147,22 @@
                 </executions>
             </plugin>
 
-            <!--OWASP Dependency-Check plugin -->
+            <!-- OWASP Dependency-Check plugin
+                 La API key de NVD ya NO va aquí. Se pasa al ejecutar:
+                 mvn org.owasp:dependency-check-maven:check "-DnvdApiKey=$env:NVD_API_KEY" -->
             <plugin>
                 <groupId>org.owasp</groupId>
                 <artifactId>dependency-check-maven</artifactId>
                 <version>12.1.0</version>
                 <configuration>
-                    <formats>    
-                        <format>HTML</format>    
+                    <formats>
+                        <format>HTML</format>
                         <format>JSON</format>
                     </formats>
-                    <nvdApiKey>069B7AE7-0F5E-4B1F-BA23-B9CE4421FEA9</nvdApiKey>
                 </configuration>
             </plugin>
 
-                       <!-- SpotBugs plugin -->
+            <!-- SpotBugs plugin -->
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
