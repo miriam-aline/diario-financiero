@@ -1,3 +1,4 @@
+
 name: ci
 run-name: "Tests + ArchUnit + JaCoCo + CycloneDX + SpotBugs/FSB + jdeps #${{ github.run_number }} · ${{ github.event_name }}"
 
@@ -17,29 +18,44 @@ concurrency:
 jobs:
   build-test:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
 
-      # Tests + ArchUnit + JaCoCo + CycloneDX (package) + SpotBugs/FSB (verify)
+      # Tests + ArchUnit + JaCoCo + CycloneDX + SpotBugs/FSB
       - name: Maven verify
         id: verify
         run: mvn -B verify
         continue-on-error: true
 
+      # Generar explícitamente el SBOM agregado
+      - name: Generar SBOM CycloneDX
+        if: always()
+        run: >
+          mvn -B -DskipTests
+          org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom
+          -DoutputFormat=all
+          -DoutputDirectory=target
+          -DoutputName=bom
+
+      # Comprobar dónde se generó el SBOM
       - name: Verificar archivos CycloneDX
         if: always()
         run: |
           echo "=== Archivos BOM en target ==="
-          find target -maxdepth 3 -type f \( -iname '*bom*' -o -iname '*cyclonedx*' \) -print 2>/dev/null || true
-          echo "=== Archivos BOM en el repositorio ==="
-          find . -maxdepth 3 -type f \( -iname '*bom.json' -o -iname '*bom.xml' \) -not -path './.git/*' -print
-      
+          find target -maxdepth 3 -type f \
+            \( -iname '*bom*' -o -iname '*cyclonedx*' \) \
+            -print 2>/dev/null || true
 
+      # Publicar el SBOM como artefacto independiente
       - name: Subir SBOM CycloneDX
         if: always()
         uses: actions/upload-artifact@v4
@@ -48,19 +64,20 @@ jobs:
           path: |
             target/bom.json
             target/bom.xml
-            bom.json
-            bom.xml
-          if-no-files-found: warn
+          if-no-files-found: error
 
+      # Comprobar los datos y el HTML de cobertura
       - name: Verificar reporte JaCoCo
         if: always()
         run: |
           echo "=== Archivo de cobertura ==="
           ls -lh target/jacoco.exec || true
-          echo "=== Archivos del reporte JaCoCo ==="
-          find target/site/jacoco -maxdepth 2 -type f 2>/dev/null || true
 
+          echo "=== Archivos HTML de JaCoCo ==="
+          find target/site/jacoco -maxdepth 3 -type f \
+            -print 2>/dev/null || true
 
+      # Publicar el HTML de JaCoCo
       - name: Subir reporte HTML JaCoCo
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,26 +86,41 @@ jobs:
           path: target/site/jacoco/
           if-no-files-found: warn
 
-      # Reporte HTML de SpotBugs (usa la misma config del pom, incluido FindSecBugs)
+      # Reporte HTML de SpotBugs, incluido FindSecBugs
       - name: Reporte HTML de SpotBugs
         if: always()
-        run: mvn -B -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs "-Dspotbugs.htmlOutput=true"
+        run: >
+          mvn -B -DskipTests
+          com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs
+          "-Dspotbugs.htmlOutput=true"
         continue-on-error: true
 
-      # Jdeps (viene con el JDK). -verbose:class y -summary son incompatibles
+      # Analizar dependencias entre clases con jdeps
       - name: Jdeps
         if: always()
         run: |
           mkdir -p reporte
-          jdeps --ignore-missing-deps -verbose:class target/classes > reporte/jdeps.txt 2> reporte/jdeps-error.txt || {
-            echo "--- jdeps falló, stderr: ---"
-            cat reporte/jdeps-error.txt
+
+          if [ ! -d target/classes ]; then
+            echo "No existe target/classes"
             exit 1
-          }
+          fi
+
+          jdeps --ignore-missing-deps -verbose:class \
+            target/classes \
+            > reporte/jdeps.txt \
+            2> reporte/jdeps-error.txt || {
+              echo "--- jdeps falló, stderr: ---"
+              cat reporte/jdeps-error.txt
+              exit 1
+            }
+
           head -20 reporte/jdeps.txt
 
-      - uses: actions/upload-artifact@v4
+      # Publicar los demás reportes
+      - name: Subir reportes CI
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: reportes-ci
           path: |
@@ -97,8 +129,9 @@ jobs:
             target/spotbugsXml.xml
             target/spotbugs.html
             reporte/
+          if-no-files-found: warn
 
-      # Al final, el job falla si mvn verify falló (así sigue siendo un gate)
+      # Mantener Maven verify como gate del workflow
       - name: Fallar si verify falló
         if: steps.verify.outcome == 'failure'
         run: exit 1
