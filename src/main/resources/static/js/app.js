@@ -202,12 +202,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const registrarCierrePorBackdrop = (dialogo, alCerrar) => {
+        if (!dialogo) {
+            return;
+        }
+        dialogo.addEventListener('click', (e) => {
+            if (e.target === dialogo) {
+                if (alCerrar) {
+                    alCerrar();
+                } else {
+                    dialogo.close();
+                }
+            }
+        });
+    };
+
     // 8. Confirmación accesible de borrado mediante <dialog> (sin window.confirm)
     const dialog = document.getElementById('confirm-delete-dialog');
     const dialogMessage = document.getElementById('dialog-message');
     const cancelBtn = document.getElementById('dialog-cancel');
     const confirmBtn = document.getElementById('dialog-confirm');
     let formularioPendiente = null;
+
+    const cerrarDialogConfirmacion = () => {
+        formularioPendiente = null;
+        if (dialog) {
+            dialog.close();
+        }
+    };
 
     document.querySelectorAll('.js-delete-trigger').forEach((boton) => {
         boton.addEventListener('click', () => {
@@ -223,11 +245,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (cancelBtn && dialog) {
-        cancelBtn.addEventListener('click', () => {
-            formularioPendiente = null;
-            dialog.close();
-        });
+        cancelBtn.addEventListener('click', cerrarDialogConfirmacion);
     }
+    registrarCierrePorBackdrop(dialog, cerrarDialogConfirmacion);
 
     if (confirmBtn && dialog) {
         confirmBtn.addEventListener('click', () => {
@@ -282,6 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (editMsiCancel) {
             editMsiCancel.addEventListener('click', cerrarEditMsi);
         }
+        registrarCierrePorBackdrop(editMsiDialog, cerrarEditMsi);
     }
 
     // 10. Filtro rápido y búsqueda en tarjetas MSI

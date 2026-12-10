@@ -16,4 +16,18 @@ public record VistaPreviaImportacion(
         List<FilaImportacionPreview> filas,
         List<String> avisosOmitidas
 ) {
+    public VistaPreviaImportacion {
+        filas = List.copyOf(filas);
+        avisosOmitidas = List.copyOf(avisosOmitidas);
+    }
+
+    @Override
+    public List<FilaImportacionPreview> filas() {
+        return List.copyOf(filas);
+    }
+
+    @Override
+    public List<String> avisosOmitidas() {
+        return List.copyOf(avisosOmitidas);
+    }
 }

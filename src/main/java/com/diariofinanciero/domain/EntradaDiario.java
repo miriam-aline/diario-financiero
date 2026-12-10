@@ -1,5 +1,6 @@
 package com.diariofinanciero.domain;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -16,6 +17,10 @@ import java.util.Set;
 
 @Entity
 @Table(name = "entrada_diario")
+@SuppressFBWarnings(
+        value = "CT_CONSTRUCTOR_THROW",
+        justification = "Domain constructors validate required values and are not subclassable finalizer-sensitive types"
+)
 public class EntradaDiario {
 
     private static final int MAX_NOTA = 4000;

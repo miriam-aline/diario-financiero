@@ -90,7 +90,7 @@ flowchart TD
    - Análisis estático **SpotBugs (`4.8.6.0`) + FindSecBugs (`1.13.0`)** en `verify`.
    - Usa `continue-on-error: true` para que, aun si `verify` falla, se generen y publiquen los reportes HTML/XML antes de marcar el job como fallido.
 3. **Generación y verificación explícita del SBOM:**  
-   Ejecuta `org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom` hacia `target/bom.json` y `target/bom.xml`, y los publica como artefacto `cyclonedx-sbom` (`if-no-files-found: error`).
+   Ejecuta `org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom` hacia `target/bom.json` y `target/bom.xml`, y los publica como artefacto `cyclonedx-sbom` (`if-no-files-found: error`).
 4. **Cobertura JaCoCo y SpotBugs HTML:**  
    Comprueba `target/jacoco.exec` y `target/site/jacoco/`, publica `jacoco-report` y genera adicionalmente el HTML de SpotBugs (`-Dspotbugs.htmlOutput=true`).
 5. **Análisis modular con `jdeps`:**  
@@ -229,7 +229,7 @@ sequenceDiagram
 ## 5. Observaciones técnicas y mantenimiento
 
 - **Consistencia de versiones en `ci.yml` vs `pom.xml`:**  
-  `pom.xml` declara `cyclonedx-maven-plugin` en versión `2.9.3`, mientras que `ci.yml` invoca explícitamente `2.9.1:makeAggregateBom` para generar `target/bom.*`. Conviene alinearlas cuando se actualice `ci.yml`.
+  Tanto `pom.xml` como `ci.yml` usan `cyclonedx-maven-plugin` en versión `2.9.3` para generar `target/bom.*`.
 - **Etiqueta de imagen en `semgrep.yml`:**  
   `semgrep.yml` usa `image: semgrep/semgrep` (etiqueta flotante); si se requiere reproducibilidad estricta en SAST, puede fijarse a una versión concreta (por ejemplo `semgrep/semgrep:<version>`).
 - **Precondiciones de `ci.yml` y `openapi-diff.yml`:**  
