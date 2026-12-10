@@ -34,9 +34,7 @@
     --radius-md: 14px;
     --radius-sm: 10px;
     --shadow-sm: 0 2px 6px rgba(88, 28, 135, 0.05);
-    --shadow:
-        0 6px 20px -4px rgba(88, 28, 135, 0.08),
-        0 2px 6px rgba(236, 72, 153, 0.04);
+    --shadow: 0 6px 20px -4px rgba(88, 28, 135, 0.08), 0 2px 6px rgba(236, 72, 153, 0.04);
     --shadow-lg: 0 16px 36px -8px rgba(88, 28, 135, 0.18);
     --sidebar-width: 252px;
     --sidebar-rail: 74px;
@@ -50,20 +48,11 @@
 body {
     margin: 0;
     font-family:
-        -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
-        Inter, sans-serif;
+        -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Inter, sans-serif;
     background-color: var(--bg);
     background-image:
-        radial-gradient(
-            circle at 92% 6%,
-            rgba(236, 72, 153, 0.08),
-            transparent 36%
-        ),
-        radial-gradient(
-            circle at 8% 92%,
-            rgba(147, 51, 234, 0.08),
-            transparent 40%
-        );
+        radial-gradient(circle at 92% 6%, rgba(236, 72, 153, 0.08), transparent 36%),
+        radial-gradient(circle at 8% 92%, rgba(147, 51, 234, 0.08), transparent 40%);
     background-attachment: fixed;
     color: var(--text);
     line-height: 1.5;
@@ -2635,16 +2624,8 @@ body.auth-page {
     padding: 1.5rem 1rem;
     background-color: var(--bg);
     background-image:
-        radial-gradient(
-            circle at 88% 12%,
-            rgba(147, 51, 234, 0.06),
-            transparent 36%
-        ),
-        radial-gradient(
-            circle at 12% 88%,
-            rgba(236, 72, 153, 0.045),
-            transparent 38%
-        );
+        radial-gradient(circle at 88% 12%, rgba(147, 51, 234, 0.06), transparent 36%),
+        radial-gradient(circle at 12% 88%, rgba(236, 72, 153, 0.045), transparent 38%);
 }
 
 .auth-shell {

@@ -1,0 +1,22 @@
+# Salidas de compilación, dependencias y datos locales
+target/
+node_modules/
+package-lock.json
+data/
+backups/
+.mvn/
+
+# Plantillas Thymeleaf (atributos th:* y espacios sensibles en HTML)
+src/main/resources/templates/
+
+# Reportes y contratos QA generados automáticamente
+QA/
+.github/
+*.md
+*.yml
+*.yaml
+*.xml
+*.html
+*.sql
+*.java
+*.ps1

@@ -38,9 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (typeof Chart === 'undefined') {
-        mostrarError(
-            'No se pudo cargar Chart.js desde el CDN. Verifica tu conexión a internet.'
-        );
+        mostrarError('No se pudo cargar Chart.js desde el CDN. Verifica tu conexión a internet.');
         return;
     }
 
@@ -55,9 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })
         .then((respuesta) => {
             if (!respuesta.ok) {
-                throw new Error(
-                    'No fue posible obtener los datos de las gráficas.'
-                );
+                throw new Error('No fue posible obtener los datos de las gráficas.');
             }
             return respuesta.json();
         })
@@ -67,15 +63,11 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarBarrasMensuales(datos);
         })
         .catch(() => {
-            mostrarError(
-                'Ocurrió un error al cargar los datos de las gráficas.'
-            );
+            mostrarError('Ocurrió un error al cargar los datos de las gráficas.');
         });
 
     function renderizarDona(datos) {
-        const items = Array.isArray(datos.gastoPorCategoria)
-            ? datos.gastoPorCategoria
-            : [];
+        const items = Array.isArray(datos.gastoPorCategoria) ? datos.gastoPorCategoria : [];
         const emptyEl = document.getElementById('empty-dona');
         const wrapEl = document.getElementById('wrap-dona');
         const canvas = document.getElementById('chart-dona-categorias');
@@ -98,8 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     {
                         data: items.map((i) => Number(i.monto)),
                         backgroundColor: items.map(
-                            (_, idx) =>
-                                paletaCategorias[idx % paletaCategorias.length]
+                            (_, idx) => paletaCategorias[idx % paletaCategorias.length]
                         ),
                         borderColor: '#ffffff',
                         borderWidth: 2
@@ -122,9 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         callbacks: {
                             label: (ctx) => {
                                 const item = items[ctx.dataIndex];
-                                const montoTexto = formatoMXN.format(
-                                    Number(item.monto)
-                                );
+                                const montoTexto = formatoMXN.format(Number(item.monto));
                                 return (
                                     ' ' +
                                     item.categoria +
@@ -143,9 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderizarAcumulado(datos) {
-        const serie = Array.isArray(datos.gastoAcumuladoDiario)
-            ? datos.gastoAcumuladoDiario
-            : [];
+        const serie = Array.isArray(datos.gastoAcumuladoDiario) ? datos.gastoAcumuladoDiario : [];
         const canvas = document.getElementById('chart-gasto-acumulado');
         const hint = document.getElementById('hint-presupuesto');
         if (!canvas) {
@@ -163,9 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const datasets = [
             {
                 label: 'Gasto acumulado',
-                data: serie.map((d) =>
-                    d.acumulado === null ? null : Number(d.acumulado)
-                ),
+                data: serie.map((d) => (d.acumulado === null ? null : Number(d.acumulado))),
                 borderColor: '#db2777',
                 backgroundColor: 'rgba(236, 72, 153, 0.14)',
                 fill: true,
@@ -178,10 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (tienePresupuesto) {
             datasets.push({
-                label:
-                    'Presupuesto total (' +
-                    formatoMXN.format(presupuestoTotal) +
-                    ')',
+                label: 'Presupuesto total (' + formatoMXN.format(presupuestoTotal) + ')',
                 data: serie.map(() => presupuestoTotal),
                 borderColor: '#7e22ce',
                 borderDash: [6, 6],
@@ -229,23 +211,14 @@ document.addEventListener('DOMContentLoaded', () => {
                                     return '';
                                 }
                                 const punto = serie[items[0].dataIndex];
-                                return (
-                                    'Día ' +
-                                    punto.dia +
-                                    ' (' +
-                                    punto.fecha +
-                                    ')'
-                                );
+                                return 'Día ' + punto.dia + ' (' + punto.fecha + ')';
                             },
                             label: (ctx) => {
                                 if (ctx.parsed.y === null) {
                                     return '';
                                 }
                                 return (
-                                    ' ' +
-                                    ctx.dataset.label +
-                                    ': ' +
-                                    formatoMXN.format(ctx.parsed.y)
+                                    ' ' + ctx.dataset.label + ': ' + formatoMXN.format(ctx.parsed.y)
                                 );
                             }
                         }
@@ -301,10 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     tooltip: {
                         callbacks: {
                             label: (ctx) =>
-                                ' ' +
-                                ctx.dataset.label +
-                                ': ' +
-                                formatoMXN.format(ctx.parsed.y)
+                                ' ' + ctx.dataset.label + ': ' + formatoMXN.format(ctx.parsed.y)
                         }
                     }
                 }
