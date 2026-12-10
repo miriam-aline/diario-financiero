@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  dependency-check:
+   dependency-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,9 +22,22 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B org.owasp:dependency-check-maven:check "-DnvdApiKey=$NVD_API_KEY"
+
+      - name: Restaurar base de datos de Dependency-Check
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: depcheck-data-${{ github.run_id }}
+          restore-keys: depcheck-data-
+
+      - run: >
+          mvn -B org.owasp:dependency-check-maven:check
+          "-DnvdApiKey=$NVD_API_KEY"
+          "-DnvdApiDelay=2000"
+          "-DnvdMaxRetryCount=10"
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
