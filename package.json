@@ -1,0 +1,13 @@
+{
+    "name": "diario-financiero-frontend",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Herramientas de linting y formateo para los recursos frontend de Diario Financiero",
+    "type": "module",
+    "scripts": {
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    }
+}

@@ -1,5 +1,6 @@
-# Build Maven
+# Build Maven y dependencias Node de herramientas QA/frontend
 target/
+node_modules/
 !.mvn/wrapper/maven-wrapper.jar
 
 # Base de datos local y datos reales del usuario
