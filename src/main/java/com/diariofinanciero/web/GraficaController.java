@@ -2,6 +2,7 @@ package com.diariofinanciero.web;
 
 import com.diariofinanciero.service.DatosGraficasMes;
 import com.diariofinanciero.service.GraficaService;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +40,7 @@ public class GraficaController {
         return "graficas/index";
     }
 
-    @GetMapping("/api/graficas")
+    @GetMapping(value = "/api/graficas", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public DatosGraficasMes obtenerDatosJson(
             @RequestParam(required = false) String mes,

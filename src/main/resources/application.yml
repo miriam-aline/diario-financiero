@@ -57,3 +57,10 @@ logging:
   level:
     org.springframework.security: INFO
 
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+  paths-to-match: /api/**
+  swagger-ui:
+    enabled: false
+
