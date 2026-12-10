@@ -126,9 +126,55 @@ class RecurrentesYMsiControllerTest {
                         .param("numeroMensualidades", "6")
                         .param("mensualidadesPagadas", "0")
                         .param("cuentaId", "2")
-                        .param("fechaPrimerCargo", "2026-06-01"))
+                        .param("fechaUltimoPago", "2026-06-01"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/recurrentes"));
+                .andExpect(redirectedUrl("/recurrentes"))
+                .andExpect(flash().attribute("tabActiva", "msi"));
+
+        verify(compraMSIService).crear(
+                "Laptop", new BigDecimal("12000.00"), 6, 0, 2L, null, LocalDate.of(2026, 6, 1)
+        );
+
+        mockMvc.perform(post("/recurrentes/msi/4/editar")
+                        .param("descripcion", "Laptop Pro")
+                        .param("montoTotal", "15000.00")
+                        .param("numeroMensualidades", "12")
+                        .param("mensualidadesPagadas", "2")
+                        .param("cuentaId", "2")
+                        .param("categoriaId", "5")
+                        .param("fechaUltimoPago", "2026-07-01"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/recurrentes"))
+                .andExpect(flash().attribute("tabActiva", "msi"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+
+        verify(compraMSIService).actualizar(
+                4L, "Laptop Pro", new BigDecimal("15000.00"), 12, 2, 2L, 5L, LocalDate.of(2026, 6, 1)
+        );
+
+        mockMvc.perform(post("/recurrentes/msi/4/editar")
+                        .param("descripcion", "Laptop")
+                        .param("montoTotal", "1000.00")
+                        .param("numeroMensualidades", "6")
+                        .param("mensualidadesPagadas", "8")
+                        .param("cuentaId", "2")
+                        .param("fechaUltimoPago", "2026-06-01"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/recurrentes"))
+                .andExpect(flash().attribute("tabActiva", "msi"))
+                .andExpect(flash().attribute("mensajeError", "Las mensualidades pagadas deben estar entre 0 y 6"));
+
+        doThrow(new RecursoNoEncontradoException("No existe"))
+                .when(compraMSIService).actualizar(99L, "Laptop", new BigDecimal("1000.00"), 6, 0, 2L, null, LocalDate.of(2026, 6, 1));
+        mockMvc.perform(post("/recurrentes/msi/99/editar")
+                        .param("descripcion", "Laptop")
+                        .param("montoTotal", "1000.00")
+                        .param("numeroMensualidades", "6")
+                        .param("mensualidadesPagadas", "0")
+                        .param("cuentaId", "2")
+                        .param("fechaUltimoPago", "2026-06-01"))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error/404"));
 
         when(compraMSIService.registrarSiguienteMensualidad(4L, true))
                 .thenReturn(new MensualidadMSI(1, LocalDate.of(2026, 6, 1), new BigDecimal("2000.00"), false));

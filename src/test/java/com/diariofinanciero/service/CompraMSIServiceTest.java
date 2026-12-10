@@ -88,6 +88,33 @@ class CompraMSIServiceTest {
     }
 
     @Test
+    @DisplayName("Debe actualizar una compra MSI existente y lanzar excepción si no existe")
+    void actualizar() {
+        CompraMSI existente = new CompraMSI("Pantalla", new BigDecimal("10020.00"), 12, 6, tarjeta, tecnologia, LocalDate.of(2026, 8, 1));
+        ReflectionTestUtils.setField(existente, "id", 7L);
+        Cuenta otraTarjeta = new Cuenta("TC Platino", TipoCuenta.CREDITO, 20, 10);
+
+        when(compraMSIRepository.findByIdConRelaciones(7L)).thenReturn(Optional.of(existente));
+        when(cuentaService.obtenerPorId(3L)).thenReturn(otraTarjeta);
+        when(compraMSIRepository.save(existente)).thenReturn(existente);
+
+        CompraMSI actualizada = compraMSIService.actualizar(
+                7L, "Pantalla Smart", new BigDecimal("9600.00"), 12, 7, 3L, null, LocalDate.of(2026, 8, 5)
+        );
+
+        assertEquals("Pantalla Smart", actualizada.getDescripcion());
+        assertEquals(new BigDecimal("9600.00"), actualizada.getMontoTotal());
+        assertEquals(7, actualizada.getMensualidadesPagadas());
+        assertEquals(otraTarjeta, actualizada.getCuenta());
+        assertEquals(null, actualizada.getCategoria());
+        verify(compraMSIRepository).save(existente);
+
+        when(compraMSIRepository.findByIdConRelaciones(99L)).thenReturn(Optional.empty());
+        assertThrows(RecursoNoEncontradoException.class, () ->
+                compraMSIService.actualizar(99L, "Pantalla", new BigDecimal("100.00"), 3, 0, 1L, null, LocalDate.of(2026, 8, 1)));
+    }
+
+    @Test
     @DisplayName("Debe registrar pago sin crear movimiento cuando registrarMovimiento es false")
     void registrarMensualidadSinMovimiento() {
         CompraMSI compra = new CompraMSI("Monitor", new BigDecimal("300.00"), 3, 0, tarjeta, tecnologia, LocalDate.of(2026, 3, 10));

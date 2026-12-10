@@ -35,9 +35,9 @@ public class CompraMSIForm {
 
     private Long categoriaId;
 
-    @NotNull(message = "La fecha del primer cargo es obligatoria")
+    @NotNull(message = "La fecha del último pago es obligatoria")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    private LocalDate fechaPrimerCargo = LocalDate.now();
+    private LocalDate fechaUltimoPago = LocalDate.now();
 
     public String getDescripcion() {
         return descripcion;
@@ -87,11 +87,11 @@ public class CompraMSIForm {
         this.categoriaId = categoriaId;
     }
 
-    public LocalDate getFechaPrimerCargo() {
-        return fechaPrimerCargo;
+    public LocalDate getFechaUltimoPago() {
+        return fechaUltimoPago;
     }
 
-    public void setFechaPrimerCargo(LocalDate fechaPrimerCargo) {
-        this.fechaPrimerCargo = fechaPrimerCargo;
+    public void setFechaUltimoPago(LocalDate fechaUltimoPago) {
+        this.fechaUltimoPago = fechaUltimoPago;
     }
 }

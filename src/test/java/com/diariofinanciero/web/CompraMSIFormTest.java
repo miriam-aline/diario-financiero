@@ -27,7 +27,7 @@ class CompraMSIFormTest {
         form.setMontoTotal(new BigDecimal("12000.00"));
         form.setCuentaId(1L);
         form.setCategoriaId(2L);
-        form.setFechaPrimerCargo(LocalDate.of(2026, 5, 1));
+        form.setFechaUltimoPago(LocalDate.of(2026, 5, 1));
         assertTrue(validator.validate(form).isEmpty());
 
         form.setDescripcion("");

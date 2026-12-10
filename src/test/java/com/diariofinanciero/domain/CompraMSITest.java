@@ -237,5 +237,90 @@ class CompraMSITest {
             );
             assertEquals("Esta compra a MSI ya está completamente pagada", ex.getMessage());
         }
+
+        @Test
+        @DisplayName("Debe actualizar datos e invariantes de una compra MSI existente")
+        void actualizarCompra() {
+            CompraMSI compra = new CompraMSI(
+                    "Pantalla",
+                    new BigDecimal("10020.00"),
+                    12,
+                    6,
+                    tarjeta,
+                    categoria,
+                    LocalDate.of(2026, 8, 1)
+            );
+            Cuenta otraCuenta = new Cuenta("BBVA Azul", TipoCuenta.CREDITO, 20, 10);
+
+            compra.actualizar(
+                    "  Pantalla 55 pulgadas  ",
+                    new BigDecimal("12000"),
+                    12,
+                    7,
+                    otraCuenta,
+                    null,
+                    LocalDate.of(2026, 9, 1)
+            );
+
+            assertEquals("Pantalla 55 pulgadas", compra.getDescripcion());
+            assertEquals(new BigDecimal("12000.00"), compra.getMontoTotal());
+            assertEquals(12, compra.getNumeroMensualidades());
+            assertEquals(7, compra.getMensualidadesPagadas());
+            assertEquals(otraCuenta, compra.getCuenta());
+            assertNull(compra.getCategoria());
+            assertEquals(LocalDate.of(2026, 9, 1), compra.getFechaPrimerCargo());
+
+            assertThrows(IllegalArgumentException.class, () ->
+                    compra.actualizar("Pantalla", new BigDecimal("100"), 3, 5, otraCuenta, null, LocalDate.of(2026, 9, 1)));
+        }
+
+        @Test
+        @DisplayName("Debe calcular fechaUltimoPago y convertirla a fechaPrimerCargo según mensualidades pagadas")
+        void conversionFechaUltimoPagoYPrimerCargo() {
+            CompraMSI compra6Pagadas = new CompraMSI(
+                    "Pantalla",
+                    new BigDecimal("10020.00"),
+                    12,
+                    6,
+                    tarjeta,
+                    categoria,
+                    LocalDate.of(2026, 8, 1)
+            );
+            assertEquals(LocalDate.of(2027, 1, 1), compra6Pagadas.getFechaUltimoPago());
+            assertEquals(
+                    LocalDate.of(2026, 8, 1),
+                    CompraMSI.calcularFechaPrimerCargoDesdeUltimoPago(LocalDate.of(2027, 1, 1), 12, 6)
+            );
+
+            CompraMSI compraSinPagos = new CompraMSI(
+                    "Pantalla",
+                    new BigDecimal("10020.00"),
+                    12,
+                    0,
+                    tarjeta,
+                    categoria,
+                    LocalDate.of(2026, 8, 1)
+            );
+            assertEquals(LocalDate.of(2026, 8, 1), compraSinPagos.getFechaUltimoPago());
+            assertEquals(
+                    LocalDate.of(2026, 8, 1),
+                    CompraMSI.calcularFechaPrimerCargoDesdeUltimoPago(LocalDate.of(2026, 8, 1), 12, 0)
+            );
+
+            CompraMSI finDeMes = new CompraMSI(
+                    "Seguro",
+                    new BigDecimal("300.00"),
+                    3,
+                    2,
+                    tarjeta,
+                    null,
+                    LocalDate.of(2024, 1, 31)
+            );
+            assertEquals(LocalDate.of(2024, 2, 29), finDeMes.getFechaUltimoPago());
+            assertEquals(
+                    LocalDate.of(2026, 2, 28),
+                    CompraMSI.calcularFechaPrimerCargoDesdeUltimoPago(LocalDate.of(2026, 3, 31), 6, 2)
+            );
+        }
     }
 }

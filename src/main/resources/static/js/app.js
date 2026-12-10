@@ -238,4 +238,96 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // 9. Modal de edición de compra a MSI
+    const editMsiDialog = document.getElementById('edit-msi-dialog');
+    const editMsiForm = document.getElementById('edit-msi-form');
+    const editMsiClose = document.getElementById('edit-msi-close');
+    const editMsiCancel = document.getElementById('edit-msi-cancel');
+
+    if (editMsiDialog && editMsiForm) {
+        const cerrarEditMsi = () => editMsiDialog.close();
+
+        document.querySelectorAll('.js-msi-edit-trigger').forEach((boton) => {
+            boton.addEventListener('click', () => {
+                const action = boton.getAttribute('data-action') || '';
+                if (!action.startsWith('/recurrentes/msi/')) {
+                    return;
+                }
+                editMsiForm.setAttribute('action', action);
+
+                const setVal = (id, attr) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.value = boton.getAttribute(attr) || '';
+                    }
+                };
+
+                setVal('edit-msi-desc', 'data-descripcion');
+                setVal('edit-msi-total', 'data-monto-total');
+                setVal('edit-msi-plazo', 'data-numero-mensualidades');
+                setVal('edit-msi-pagadas', 'data-mensualidades-pagadas');
+                setVal('edit-msi-fecha', 'data-fecha-ultimo-pago');
+                setVal('edit-msi-cuenta', 'data-cuenta-id');
+                setVal('edit-msi-categoria', 'data-categoria-id');
+
+                editMsiDialog.showModal();
+            });
+        });
+
+        if (editMsiClose) {
+            editMsiClose.addEventListener('click', cerrarEditMsi);
+        }
+        if (editMsiCancel) {
+            editMsiCancel.addEventListener('click', cerrarEditMsi);
+        }
+    }
+
+    // 10. Filtro rápido y búsqueda en tarjetas MSI
+    const msiSearchInput = document.getElementById('msi-search-input');
+    const msiFilterBtns = document.querySelectorAll('.js-msi-filter-btn');
+    const msiCards = document.querySelectorAll('#msi-cards-list .msi-card');
+    const msiEmptyFilter = document.getElementById('msi-empty-filter');
+
+    if (msiCards.length > 0 && (msiSearchInput || msiFilterBtns.length > 0)) {
+        let filtroEstado = 'todas';
+
+        const aplicarFiltrosMsi = () => {
+            const termino = (msiSearchInput ? msiSearchInput.value : '').trim().toLowerCase();
+            let visibles = 0;
+
+            msiCards.forEach((card) => {
+                const estado = card.getAttribute('data-msi-estado') || '';
+                const texto = (card.getAttribute('data-msi-texto') || '').toLowerCase();
+
+                const coincideEstado =
+                    filtroEstado === 'todas' ||
+                    (filtroEstado === 'activas' && estado === 'activa') ||
+                    (filtroEstado === 'liquidadas' && estado === 'liquidada');
+                const coincideTexto = !termino || texto.includes(termino);
+                const mostrar = coincideEstado && coincideTexto;
+
+                card.classList.toggle('hidden', !mostrar);
+                if (mostrar) {
+                    visibles++;
+                }
+            });
+
+            if (msiEmptyFilter) {
+                msiEmptyFilter.classList.toggle('hidden', visibles > 0);
+            }
+        };
+
+        if (msiSearchInput) {
+            msiSearchInput.addEventListener('input', aplicarFiltrosMsi);
+        }
+
+        msiFilterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                filtroEstado = btn.getAttribute('data-msi-filter') || 'todas';
+                msiFilterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+                aplicarFiltrosMsi();
+            });
+        });
+    }
 });

@@ -137,6 +137,11 @@ public class RecurrentesYMsiController {
         }
 
         try {
+            LocalDate fechaPrimerCargo = CompraMSI.calcularFechaPrimerCargoDesdeUltimoPago(
+                    form.getFechaUltimoPago(),
+                    form.getNumeroMensualidades(),
+                    form.getMensualidadesPagadas()
+            );
             compraMSIService.crear(
                     form.getDescripcion(),
                     form.getMontoTotal(),
@@ -144,9 +149,10 @@ public class RecurrentesYMsiController {
                     form.getMensualidadesPagadas(),
                     form.getCuentaId(),
                     form.getCategoriaId(),
-                    form.getFechaPrimerCargo()
+                    fechaPrimerCargo
             );
             redirectAttributes.addFlashAttribute("mensajeExito", "Compra a meses sin intereses registrada.");
+            redirectAttributes.addFlashAttribute("tabActiva", "msi");
             return "redirect:/recurrentes";
         } catch (IllegalArgumentException ex) {
             bindingResult.reject("dominio", ex.getMessage());
@@ -155,12 +161,50 @@ public class RecurrentesYMsiController {
         }
     }
 
+    @PostMapping("/msi/{id}/editar")
+    public String editarCompraMsi(
+            @PathVariable Long id,
+            @Valid @ModelAttribute("compraMsiEditForm") CompraMSIForm form,
+            BindingResult bindingResult,
+            RedirectAttributes redirectAttributes
+    ) {
+        redirectAttributes.addFlashAttribute("tabActiva", "msi");
+        if (bindingResult.hasErrors()) {
+            String detalle = bindingResult.getAllErrors().getFirst().getDefaultMessage();
+            redirectAttributes.addFlashAttribute("mensajeError", detalle);
+            return "redirect:/recurrentes";
+        }
+
+        try {
+            LocalDate fechaPrimerCargo = CompraMSI.calcularFechaPrimerCargoDesdeUltimoPago(
+                    form.getFechaUltimoPago(),
+                    form.getNumeroMensualidades(),
+                    form.getMensualidadesPagadas()
+            );
+            compraMSIService.actualizar(
+                    id,
+                    form.getDescripcion(),
+                    form.getMontoTotal(),
+                    form.getNumeroMensualidades(),
+                    form.getMensualidadesPagadas(),
+                    form.getCuentaId(),
+                    form.getCategoriaId(),
+                    fechaPrimerCargo
+            );
+            redirectAttributes.addFlashAttribute("mensajeExito", "Compra a meses sin intereses actualizada.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return "redirect:/recurrentes";
+    }
+
     @PostMapping("/msi/{id}/pagar-cuota")
     public String pagarSiguienteCuota(
             @PathVariable Long id,
             @RequestParam(defaultValue = "true") boolean crearMovimiento,
             RedirectAttributes redirectAttributes
     ) {
+        redirectAttributes.addFlashAttribute("tabActiva", "msi");
         try {
             MensualidadMSI cuota = compraMSIService.registrarSiguienteMensualidad(id, crearMovimiento);
             String extra = crearMovimiento ? " y se registró el movimiento correspondiente." : ".";
@@ -178,6 +222,7 @@ public class RecurrentesYMsiController {
     public String eliminarCompraMsi(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         compraMSIService.eliminar(id);
         redirectAttributes.addFlashAttribute("mensajeExito", "Compra a MSI eliminada.");
+        redirectAttributes.addFlashAttribute("tabActiva", "msi");
         return "redirect:/recurrentes";
     }
 

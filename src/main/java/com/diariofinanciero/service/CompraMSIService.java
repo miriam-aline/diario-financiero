@@ -71,6 +71,36 @@ public class CompraMSIService {
         return compraMSIRepository.save(compra);
     }
 
+    /**
+     * Actualiza una compra a MSI existente validando cuenta, categoría e invariantes de negocio.
+     */
+    @Transactional
+    public CompraMSI actualizar(
+            Long id,
+            String descripcion,
+            BigDecimal montoTotal,
+            int numeroMensualidades,
+            int mensualidadesPagadas,
+            Long cuentaId,
+            Long categoriaId,
+            LocalDate fechaPrimerCargo
+    ) {
+        CompraMSI compra = compraMSIRepository.findByIdConRelaciones(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Compra a MSI no encontrada con id: " + id));
+        Cuenta cuenta = cuentaService.obtenerPorId(cuentaId);
+        Categoria categoria = categoriaId == null ? null : categoriaService.obtenerPorId(categoriaId);
+        compra.actualizar(
+                descripcion,
+                montoTotal,
+                numeroMensualidades,
+                mensualidadesPagadas,
+                cuenta,
+                categoria,
+                fechaPrimerCargo
+        );
+        return compraMSIRepository.save(compra);
+    }
+
     @Transactional
     public MensualidadMSI registrarSiguienteMensualidad(Long id, boolean registrarMovimiento) {
         CompraMSI compra = compraMSIRepository.findByIdConRelaciones(id)

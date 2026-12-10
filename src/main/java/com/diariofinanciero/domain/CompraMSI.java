@@ -63,6 +63,49 @@ public class CompraMSI {
             Categoria categoria,
             LocalDate fechaPrimerCargo
     ) {
+        asignarYValidar(
+                descripcion,
+                montoTotal,
+                numeroMensualidades,
+                mensualidadesPagadas,
+                cuenta,
+                categoria,
+                fechaPrimerCargo
+        );
+    }
+
+    /**
+     * Actualiza los datos de la compra a MSI aplicando las mismas invariantes del alta.
+     */
+    public void actualizar(
+            String descripcion,
+            BigDecimal montoTotal,
+            int numeroMensualidades,
+            int mensualidadesPagadas,
+            Cuenta cuenta,
+            Categoria categoria,
+            LocalDate fechaPrimerCargo
+    ) {
+        asignarYValidar(
+                descripcion,
+                montoTotal,
+                numeroMensualidades,
+                mensualidadesPagadas,
+                cuenta,
+                categoria,
+                fechaPrimerCargo
+        );
+    }
+
+    private void asignarYValidar(
+            String descripcion,
+            BigDecimal montoTotal,
+            int numeroMensualidades,
+            int mensualidadesPagadas,
+            Cuenta cuenta,
+            Categoria categoria,
+            LocalDate fechaPrimerCargo
+    ) {
         if (descripcion == null || descripcion.isBlank()) {
             throw new IllegalArgumentException("La descripción de la compra a MSI es obligatoria");
         }
@@ -193,5 +236,40 @@ public class CompraMSI {
 
     public LocalDate getFechaPrimerCargo() {
         return fechaPrimerCargo;
+    }
+
+    /**
+     * Devuelve la fecha del último pago realizado (cuota #mensualidadesPagadas),
+     * o la fecha del primer cargo si aún lleva 0 mensualidades pagadas.
+     */
+    public LocalDate getFechaUltimoPago() {
+        if (mensualidadesPagadas <= 1) {
+            return fechaPrimerCargo;
+        }
+        YearMonth mesUltimoPago = YearMonth.from(fechaPrimerCargo).plusMonths(mensualidadesPagadas - 1L);
+        return mesUltimoPago.atDay(Math.min(fechaPrimerCargo.getDayOfMonth(), mesUltimoPago.lengthOfMonth()));
+    }
+
+    /**
+     * Calcula la fecha del primer cargo a partir de la fecha del último pago realizado
+     * y el número de mensualidades pagadas (si lleva 0 pagadas, se toma como fecha del primer cargo).
+     */
+    public static LocalDate calcularFechaPrimerCargoDesdeUltimoPago(
+            LocalDate fechaUltimoPago,
+            int numeroMensualidades,
+            int mensualidadesPagadas
+    ) {
+        if (fechaUltimoPago == null) {
+            throw new IllegalArgumentException("La fecha del último pago es obligatoria");
+        }
+        if (numeroMensualidades < 2) {
+            throw new IllegalArgumentException("El número de mensualidades debe ser al menos 2");
+        }
+        if (mensualidadesPagadas < 0 || mensualidadesPagadas > numeroMensualidades) {
+            throw new IllegalArgumentException("Las mensualidades pagadas deben estar entre 0 y " + numeroMensualidades);
+        }
+        long mesesRetroceso = Math.max(0L, mensualidadesPagadas - 1L);
+        YearMonth mesInicial = YearMonth.from(fechaUltimoPago).minusMonths(mesesRetroceso);
+        return mesInicial.atDay(Math.min(fechaUltimoPago.getDayOfMonth(), mesInicial.lengthOfMonth()));
     }
 }
