@@ -31,13 +31,50 @@ jobs:
         run: mvn -B verify
         continue-on-error: true
 
+      - name: Verificar archivos CycloneDX
+        if: always()
+        run: |
+          echo "=== Archivos BOM en target ==="
+          find target -maxdepth 3 -type f \( -iname '*bom*' -o -iname '*cyclonedx*' \) -print 2>/dev/null || true
+          echo "=== Archivos BOM en el repositorio ==="
+          find . -maxdepth 3 -type f \( -iname '*bom.json' -o -iname '*bom.xml' \) -not -path './.git/*' -print
+      
+
+      - name: Subir SBOM CycloneDX
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-sbom
+          path: |
+            target/bom.json
+            target/bom.xml
+            bom.json
+            bom.xml
+          if-no-files-found: warn
+
+      - name: Verificar reporte JaCoCo
+        if: always()
+        run: |
+          echo "=== Archivo de cobertura ==="
+          ls -lh target/jacoco.exec || true
+          echo "=== Archivos del reporte JaCoCo ==="
+          find target/site/jacoco -maxdepth 2 -type f 2>/dev/null || true
+
+
+      - name: Subir reporte HTML JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          if-no-files-found: warn
+
       # Reporte HTML de SpotBugs (usa la misma config del pom, incluido FindSecBugs)
       - name: Reporte HTML de SpotBugs
         if: always()
         run: mvn -B -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs "-Dspotbugs.htmlOutput=true"
         continue-on-error: true
 
-      # Jdeps (viene con el JDK). -verbose:class y -summary son incompatibles
       # Jdeps (viene con el JDK). -verbose:class y -summary son incompatibles
       - name: Jdeps
         if: always()
