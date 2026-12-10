@@ -120,4 +120,9 @@ com.diariofinanciero:diario-financiero:jar:0.1.0-SNAPSHOT
 |  |  \- org.springframework.boot:spring-boot-jdbc-test:jar:4.2.0:test
 |  \- org.springframework.boot:spring-boot-data-jpa-test:jar:4.2.0:test
 |     \- org.springframework.boot:spring-boot-jpa-test:jar:4.2.0:test
-\- org.springframework.boot:spring-boot-starter-flyway-test:jar:4.2.0:test
++- org.springframework.boot:spring-boot-starter-flyway-test:jar:4.2.0:test
+\- com.tngtech.archunit:archunit-junit5:jar:1.4.1:test
+   +- com.tngtech.archunit:archunit-junit5-api:jar:1.4.1:test
+   |  \- com.tngtech.archunit:archunit:jar:1.4.1:test
+   \- com.tngtech.archunit:archunit-junit5-engine:jar:1.4.1:test
+      \- com.tngtech.archunit:archunit-junit5-engine-api:jar:1.4.1:test

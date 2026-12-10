@@ -1,0 +1,10 @@
+﻿RESUMEN DEL ANALISIS SCANCODE
+Fecha: 2026-12-09 21:29:29
+Proyecto: diario-financiero
+Version ScanCode: 
+Archivos registrados: 218
+Dependencias detectadas: 11
+Dependencias compile: 6
+Dependencias runtime: 1
+Dependencias test: 4
+Dependencias con version identificada: 0

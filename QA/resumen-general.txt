@@ -1,0 +1,17 @@
+﻿ANALISIS AUTOMATIZADO
+Proyecto: diario-financiero
+Fecha: 2026-12-09 21:26:54
+
+=== SCANCODE ===
+ScanCode: OK
+Dependencias detectadas: 11
+Archivos registrados: 218
+
+=== FOSSA ===
+FOSSA analyze: codigo 0
+FOSSA test: codigo 1
+
+=== EXPORTACION FOSSA ===
+FOSSA exportacion: OK
+
+Fin: 2026-12-09 21:29:39

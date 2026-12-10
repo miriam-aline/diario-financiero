@@ -1,0 +1,43 @@
+﻿{
+    "Package License Issues":  [
+                                   {
+                                       "Dependency":  "H2 Database Engine",
+                                       "Revision":  "2.5.252",
+                                       "Flagged by Policy":  "Standard Bundle Distribution",
+                                       "Issue Type":  "flagged project",
+                                       "License":  "GNU Lesser General Public License v3.0 or later",
+                                       "Affected Project":  "https://github.com/miriam-aline/diario-financiero.git",
+                                       "FOSSA URL":  "https://app.fossa.com/projects/custom%2B65444%2Fgithub.com%2Fmiriam-aline%2Fdiario-financiero",
+                                       "Details":  "Requires you to (effectively) disclose your source code if the library is statically linked to your project. Not triggered if dynamically linked or a separate process.",
+                                       "Dependency Depths":  "1"
+                                   },
+                                   {
+                                       "Dependency":  "H2 Database Engine",
+                                       "Revision":  "2.5.252",
+                                       "Flagged by Policy":  "Standard Bundle Distribution",
+                                       "Issue Type":  "flagged project",
+                                       "License":  "Mozilla Public License 2.0",
+                                       "Affected Project":  "https://github.com/miriam-aline/diario-financiero.git",
+                                       "FOSSA URL":  "https://app.fossa.com/projects/custom%2B65444%2Fgithub.com%2Fmiriam-aline%2Fdiario-financiero",
+                                       "Details":  "Safe if code isn’t modified and notice requirements are followed. Otherwise, you must state and disclose the source code of modifications/derivative works.",
+                                       "Dependency Depths":  "1"
+                                   },
+                                   {
+                                       "Dependency":  "H2 Database Engine",
+                                       "Revision":  "2.5.252",
+                                       "Flagged by Policy":  "Standard Bundle Distribution",
+                                       "Issue Type":  "flagged project",
+                                       "License":  "Eclipse Public License 1.0",
+                                       "Affected Project":  "https://github.com/miriam-aline/diario-financiero.git",
+                                       "FOSSA URL":  "https://app.fossa.com/projects/custom%2B65444%2Fgithub.com%2Fmiriam-aline%2Fdiario-financiero",
+                                       "Details":  "Safe if code isn’t modified and notice requirements are followed. Otherwise, you must state and disclose the source code of modifications/derivative works.",
+                                       "Dependency Depths":  "1"
+                                   }
+                               ],
+    "Quality Issues":  [
+
+                       ],
+    "Vulnerability Issues":  [
+
+                             ]
+}

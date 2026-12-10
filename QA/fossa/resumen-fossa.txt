@@ -1,0 +1,8 @@
+﻿RESUMEN DE INCIDENCIAS FOSSA
+Fecha: 2026-12-09 21:29:39
+Proyecto: diario-financiero
+Revision: b3ace8c711e3e9930a54a2ff1f3f97694f6bfdf3
+Archivo de incidencias: incidencias-fossa.json
+
+La exportacion se recibio correctamente.
+Revisar el JSON para conocer las incidencias y su clasificacion.
