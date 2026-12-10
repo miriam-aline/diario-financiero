@@ -4,8 +4,6 @@ run-name: "Tests + ArchUnit + JaCoCo + CycloneDX + SpotBugs/FSB + jdeps #${{ git
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

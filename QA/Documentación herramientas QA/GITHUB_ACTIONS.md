@@ -16,6 +16,7 @@
    - [3.4 `gitleaks.yml` — Detección de secretos en el historial](#34-gitleaksyml--detección-de-secretos-en-el-historial)
    - [3.5 `semgrep.yml` — Análisis estático de seguridad (SAST)](#35-semgrepyml--análisis-estático-de-seguridad-sast)
    - [3.6 `rbac-newman.yml` — Validación RBAC y CSRF con Postman/Newman](#36-rbac-newmanyml--validación-rbac-y-csrf-con-postmannewman)
+   - [3.7 `calidad-frontend.yml` — ESLint y Prettier en recursos estáticos](#37-calidad-frontendyml--eslint-y-prettier-en-recursos-estáticos)
 4. [Secretos requeridos en GitHub](#4-secretos-requeridos-en-github)
 5. [Observaciones técnicas y mantenimiento](#5-observaciones-técnicas-y-mantenimiento)
 
@@ -23,26 +24,28 @@
 
 ## 1. Mapa general de workflows
 
-El repositorio cuenta con **6 workflows independientes**, separados por responsabilidad para mantener ejecuciones rápidas, aislar secretos y permitir reintentos o ejecuciones manuales selectivas:
+El repositorio cuenta con **7 workflows independientes**, separados por responsabilidad para mantener ejecuciones rápidas, aislar secretos y permitir reintentos o ejecuciones manuales selectivas:
 
 | Archivo | Nombre | Disparadores (`on`) | Permisos | Concurrencia | Artefactos generados |
 |---|---|---|---|---|---|
-| [`ci.yml`](../../.github/workflows/ci.yml) | `ci` | `pull_request`, `push` (`main`), `workflow_dispatch` | `contents: read` | Sí | `cyclonedx-sbom`, `jacoco-report`, `reportes-ci` |
+| [`ci.yml`](../../.github/workflows/ci.yml) | `ci` | `pull_request`, `workflow_dispatch` | `contents: read` | Sí | `cyclonedx-sbom`, `jacoco-report`, `reportes-ci` |
 | [`openapi-diff.yml`](../../.github/workflows/openapi-diff.yml) | `openapi-diff` | `pull_request` (`main`), `workflow_dispatch` | `contents: read` | Sí | `openapi-qa-reports` (retención: 30 días) |
-| [`rbac-newman.yml`](../../.github/workflows/rbac-newman.yml) | `rbac-newman` | `pull_request` (`main`), `push` (`main`), `workflow_dispatch` | `contents: read` | Sí | `rbac-newman-report` (retención: 30 días) |
+| [`rbac-newman.yml`](../../.github/workflows/rbac-newman.yml) | `rbac-newman` | `pull_request` (`main`), `workflow_dispatch` | `contents: read` | Sí | `rbac-newman-report` (retención: 30 días) |
+| [`calidad-frontend.yml`](../../.github/workflows/calidad-frontend.yml) | `calidad-frontend` | `pull_request`, `workflow_dispatch` | `contents: read` | Sí | Logs de ESLint y Prettier |
 | [`dependencias.yml`](../../.github/workflows/dependencias.yml) | `dependencias` | `schedule` (`0 12 * * 1`), `workflow_dispatch` | `contents: read` | Sí | `dependency-check-report` |
-| [`gitleaks.yml`](../../.github/workflows/gitleaks.yml) | `gitleaks` | `pull_request`, `push` (`main`), `workflow_dispatch` | `contents: read` | No | Resumen en Security/Logs de GitHub |
-| [`semgrep.yml`](../../.github/workflows/semgrep.yml) | `semgrep` | `pull_request`, `push` (`main`), `workflow_dispatch` | `contents: read` | No | Resultados enviados a Semgrep / Logs |
+| [`gitleaks.yml`](../../.github/workflows/gitleaks.yml) | `gitleaks` | `pull_request`, `workflow_dispatch` | `contents: read` | No | Resumen en Security/Logs de GitHub |
+| [`semgrep.yml`](../../.github/workflows/semgrep.yml) | `semgrep` | `pull_request`, `workflow_dispatch` | `contents: read` | No | Resultados enviados a Semgrep / Logs |
 
 ```mermaid
 flowchart TD
-    EV["Eventos GitHub (PR / push a main / cron / manual)"]
+    EV["Eventos GitHub (PR / cron / manual)"]
 
-    EV -->|"PR, push main, manual"| CI["ci.yml (Tests, ArchUnit, JaCoCo, CycloneDX, SpotBugs/FSB, jdeps)"]
+    EV -->|"PR, manual"| CI["ci.yml (Tests, ArchUnit, JaCoCo, CycloneDX, SpotBugs/FSB, jdeps)"]
     EV -->|"PR a main, manual"| OAS["openapi-diff.yml (SpringDoc /v3/api-docs + OASDiff v1.43.0)"]
-    EV -->|"PR, push main, manual"| RBAC["rbac-newman.yml (Spring profile qa + Newman v6.2.3)"]
-    EV -->|"PR, push main, manual"| GIT["gitleaks.yml (Escaneo de secretos en historial)"]
-    EV -->|"PR, push main, manual"| SEM["semgrep.yml (SAST con Semgrep CI)"]
+    EV -->|"PR a main, manual"| RBAC["rbac-newman.yml (Spring profile qa + Newman v6.2.3)"]
+    EV -->|"PR, manual"| FE["calidad-frontend.yml (ESLint + Prettier)"]
+    EV -->|"PR, manual"| GIT["gitleaks.yml (Escaneo de secretos en historial)"]
+    EV -->|"PR, manual"| SEM["semgrep.yml (SAST con Semgrep CI)"]
     EV -->|"Lunes 12:00 UTC, manual"| DEP["dependencias.yml (OWASP Dependency-Check + FOSSA)"]
 
     CI --> ART1["Artefactos: cyclonedx-sbom, jacoco-report, reportes-ci"]
@@ -58,11 +61,11 @@ flowchart TD
 1. **Mínimo privilegio (`permissions: contents: read`):**  
    Todos los workflows restringen explícitamente el `GITHUB_TOKEN` a lectura de contenido; ninguno modifica ni hace *push* automático al repositorio.
 2. **Cancelación de ejecuciones obsoletas (`concurrency`):**  
-   `ci.yml`, `openapi-diff.yml`, `rbac-newman.yml` y `dependencias.yml` usan `group: ${{ github.workflow }}-${{ github.ref }}` con `cancel-in-progress: true` para cancelar corridas previas de la misma rama cuando llega un nuevo commit.
+   `ci.yml`, `openapi-diff.yml`, `rbac-newman.yml`, `calidad-frontend.yml` y `dependencias.yml` usan `group: ${{ github.workflow }}-${{ github.ref }}` con `cancel-in-progress: true` para cancelar corridas previas de la misma rama cuando llega un nuevo commit.
 3. **Evidencias preservadas incluso ante fallos (`if: always()`):**  
    Los pasos de empaquetado de reportes y subida de artefactos corren con `if: always()`, garantizando diagnóstico completo aunque un *gate* falle.
 4. **Separación por cadencia y costo:**  
-   Las comprobaciones rápidas (pruebas unitarias, SAST, secretos, contrato OpenAPI) corren por evento de PR/`push`, mientras que la consulta pesada a NVD y licencias (`dependencias.yml`) corre semanalmente por `schedule`.
+   Las comprobaciones rápidas (pruebas unitarias, SAST, secretos, contrato OpenAPI, RBAC Newman y lint frontend) corren por evento de `pull_request` (y manualmente con `workflow_dispatch`), sin dispararse en `push`, mientras que la consulta pesada a NVD y licencias (`dependencias.yml`) corre semanalmente por `schedule`.
 5. **Entorno Java homogéneo:**  
    Todos los flujos Maven configuran **Temurin Java 21** con caché de `~/.m2` mediante `actions/setup-java@v4` y ejecutan Maven en modo no interactivo (`mvn -B`).
 
@@ -164,7 +167,7 @@ sequenceDiagram
 ### 3.4 `gitleaks.yml` — Detección de secretos en el historial
 
 - **Archivo:** [`.github/workflows/gitleaks.yml`](../../.github/workflows/gitleaks.yml)
-- **Disparadores:** `pull_request`, `push` (`main`) y `workflow_dispatch`.
+- **Disparadores:** `pull_request` y `workflow_dispatch`.
 - **Diseño:**
   - Realiza `actions/checkout@v4` con **`fetch-depth: 0`**, indispensable para que Gitleaks analice todo el historial de commits y no únicamente el último snapshot.
   - Ejecuta `gitleaks/gitleaks-action@v2` con `GITHUB_TOKEN`.
@@ -174,7 +177,7 @@ sequenceDiagram
 ### 3.5 `semgrep.yml` — Análisis estático de seguridad (SAST)
 
 - **Archivo:** [`.github/workflows/semgrep.yml`](../../.github/workflows/semgrep.yml)
-- **Disparadores:** `pull_request`, `push` (`main`) y `workflow_dispatch`.
+- **Disparadores:** `pull_request` y `workflow_dispatch`.
 - **Diseño:**
   - Corre dentro del contenedor oficial `semgrep/semgrep`.
   - Hace checkout del código y ejecuta `semgrep ci` autenticado con `SEMGREP_APP_TOKEN`.
@@ -184,7 +187,7 @@ sequenceDiagram
 ### 3.6 `rbac-newman.yml` — Validación RBAC y CSRF con Postman/Newman
 
 - **Archivo:** [`.github/workflows/rbac-newman.yml`](../../.github/workflows/rbac-newman.yml)
-- **Disparadores:** `pull_request` (`main`), `push` (`main`) y `workflow_dispatch`.
+- **Disparadores:** `pull_request` (`main`) y `workflow_dispatch`.
 - **Herramienta y versión fijada:** `newman@6.2.3` ejecutada sobre **Node.js 22** (`actions/setup-node@v4`), consumiendo [`QA/postman/diario-financiero-rbac.postman_collection.json`](../postman/diario-financiero-rbac.postman_collection.json).
 - **Flujo detallado:**
   1. Configura **Java 21 (Temurin)** con caché Maven y **Node.js 22**.
@@ -198,6 +201,17 @@ sequenceDiagram
   6. Ejecuta `newman run` pasando `base_url` y las contraseñas efímeras por `--env-var`, generando reporte `--reporters cli,junit` en `QA/postman/reports/newman-rbac-junit.xml`.
   7. **Seguridad del reporte:** no se utiliza el reporter `json` de Newman porque incluiría el cuerpo de `POST /login` con contraseñas; el reporte JUnit XML registra únicamente nombres de casos y resultados de aserciones.
   8. En `if: always()`, detiene el proceso Java (`kill`), elimina `"$RUNNER_TEMP/ci-qa-creds.env"` y `"$RUNNER_TEMP/ci-backups"`, y publica el artefacto `rbac-newman-report` con retención de **30 días**.
+
+---
+
+### 3.7 `calidad-frontend.yml` — ESLint y Prettier en recursos estáticos
+
+- **Archivo:** [`.github/workflows/calidad-frontend.yml`](../../.github/workflows/calidad-frontend.yml)
+- **Disparadores:** `pull_request` y `workflow_dispatch`.
+- **Flujo detallado:**
+  1. Configura **Node.js 22** (`actions/setup-node@v4`) con caché `npm`.
+  2. Instala dependencias exactas mediante `npm ci` (requiere `package-lock.json` versionado).
+  3. Ejecuta `npm run lint` (ESLint) y `npm run format:check` (Prettier).
 
 ---
 

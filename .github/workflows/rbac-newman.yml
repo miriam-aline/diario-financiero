@@ -4,8 +4,6 @@ run-name: "RBAC Postman/Newman #${{ github.run_number }} · ${{ github.event_nam
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
