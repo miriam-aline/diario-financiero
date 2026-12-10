@@ -18,6 +18,14 @@ public record DiaDiario(
         BigDecimal totalGastos,
         BigDecimal balanceDia
 ) {
+    public DiaDiario {
+        movimientos = List.copyOf(movimientos);
+    }
+
+    @Override
+    public List<Movimiento> movimientos() {
+        return List.copyOf(movimientos);
+    }
 
     private static final Locale LOCALE_MX = Locale.forLanguageTag("es-MX");
 

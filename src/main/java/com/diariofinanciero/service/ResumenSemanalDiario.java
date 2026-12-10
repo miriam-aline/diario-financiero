@@ -18,4 +18,18 @@ public record ResumenSemanalDiario(
         List<EntradaDiario> notasSemana,
         List<DiaDiario> dias
 ) {
+    public ResumenSemanalDiario {
+        notasSemana = List.copyOf(notasSemana);
+        dias = List.copyOf(dias);
+    }
+
+    @Override
+    public List<EntradaDiario> notasSemana() {
+        return List.copyOf(notasSemana);
+    }
+
+    @Override
+    public List<DiaDiario> dias() {
+        return List.copyOf(dias);
+    }
 }

@@ -13,4 +13,18 @@ public record ResumenTarjeta(
         List<Movimiento> movimientosCicloActual,
         ResumenCicloTarjeta proximoPagoAlerta
 ) {
+    public ResumenTarjeta {
+        historialCiclos = List.copyOf(historialCiclos);
+        movimientosCicloActual = List.copyOf(movimientosCicloActual);
+    }
+
+    @Override
+    public List<ResumenCicloTarjeta> historialCiclos() {
+        return List.copyOf(historialCiclos);
+    }
+
+    @Override
+    public List<Movimiento> movimientosCicloActual() {
+        return List.copyOf(movimientosCicloActual);
+    }
 }
