@@ -15,6 +15,7 @@
    - [3.3 `dependencias.yml` — Vulnerabilidades en dependencias y licencias](#33-dependenciasyml--vulnerabilidades-en-dependencias-y-licencias)
    - [3.4 `gitleaks.yml` — Detección de secretos en el historial](#34-gitleaksyml--detección-de-secretos-en-el-historial)
    - [3.5 `semgrep.yml` — Análisis estático de seguridad (SAST)](#35-semgrepyml--análisis-estático-de-seguridad-sast)
+   - [3.6 `rbac-newman.yml` — Validación RBAC y CSRF con Postman/Newman](#36-rbac-newmanyml--validación-rbac-y-csrf-con-postmannewman)
 4. [Secretos requeridos en GitHub](#4-secretos-requeridos-en-github)
 5. [Observaciones técnicas y mantenimiento](#5-observaciones-técnicas-y-mantenimiento)
 
@@ -22,12 +23,13 @@
 
 ## 1. Mapa general de workflows
 
-El repositorio cuenta con **5 workflows independientes**, separados por responsabilidad para mantener ejecuciones rápidas, aislar secretos y permitir reintentos o ejecuciones manuales selectivas:
+El repositorio cuenta con **6 workflows independientes**, separados por responsabilidad para mantener ejecuciones rápidas, aislar secretos y permitir reintentos o ejecuciones manuales selectivas:
 
 | Archivo | Nombre | Disparadores (`on`) | Permisos | Concurrencia | Artefactos generados |
 |---|---|---|---|---|---|
 | [`ci.yml`](../../.github/workflows/ci.yml) | `ci` | `pull_request`, `push` (`main`), `workflow_dispatch` | `contents: read` | Sí | `cyclonedx-sbom`, `jacoco-report`, `reportes-ci` |
 | [`openapi-diff.yml`](../../.github/workflows/openapi-diff.yml) | `openapi-diff` | `pull_request` (`main`), `workflow_dispatch` | `contents: read` | Sí | `openapi-qa-reports` (retención: 30 días) |
+| [`rbac-newman.yml`](../../.github/workflows/rbac-newman.yml) | `rbac-newman` | `pull_request` (`main`), `push` (`main`), `workflow_dispatch` | `contents: read` | Sí | `rbac-newman-report` (retención: 30 días) |
 | [`dependencias.yml`](../../.github/workflows/dependencias.yml) | `dependencias` | `schedule` (`0 12 * * 1`), `workflow_dispatch` | `contents: read` | Sí | `dependency-check-report` |
 | [`gitleaks.yml`](../../.github/workflows/gitleaks.yml) | `gitleaks` | `pull_request`, `push` (`main`), `workflow_dispatch` | `contents: read` | No | Resumen en Security/Logs de GitHub |
 | [`semgrep.yml`](../../.github/workflows/semgrep.yml) | `semgrep` | `pull_request`, `push` (`main`), `workflow_dispatch` | `contents: read` | No | Resultados enviados a Semgrep / Logs |
@@ -38,12 +40,14 @@ flowchart TD
 
     EV -->|"PR, push main, manual"| CI["ci.yml (Tests, ArchUnit, JaCoCo, CycloneDX, SpotBugs/FSB, jdeps)"]
     EV -->|"PR a main, manual"| OAS["openapi-diff.yml (SpringDoc /v3/api-docs + OASDiff v1.43.0)"]
+    EV -->|"PR, push main, manual"| RBAC["rbac-newman.yml (Spring profile qa + Newman v6.2.3)"]
     EV -->|"PR, push main, manual"| GIT["gitleaks.yml (Escaneo de secretos en historial)"]
     EV -->|"PR, push main, manual"| SEM["semgrep.yml (SAST con Semgrep CI)"]
     EV -->|"Lunes 12:00 UTC, manual"| DEP["dependencias.yml (OWASP Dependency-Check + FOSSA)"]
 
     CI --> ART1["Artefactos: cyclonedx-sbom, jacoco-report, reportes-ci"]
     OAS --> ART2["Artefacto: openapi-qa-reports (30 dias)"]
+    RBAC --> ART4["Artefacto: rbac-newman-report (30 dias)"]
     DEP --> ART3["Artefacto: dependency-check-report"]
 ```
 
@@ -54,7 +58,7 @@ flowchart TD
 1. **Mínimo privilegio (`permissions: contents: read`):**  
    Todos los workflows restringen explícitamente el `GITHUB_TOKEN` a lectura de contenido; ninguno modifica ni hace *push* automático al repositorio.
 2. **Cancelación de ejecuciones obsoletas (`concurrency`):**  
-   `ci.yml`, `openapi-diff.yml` y `dependencias.yml` usan `group: ${{ github.workflow }}-${{ github.ref }}` con `cancel-in-progress: true` para cancelar corridas previas de la misma rama cuando llega un nuevo commit.
+   `ci.yml`, `openapi-diff.yml`, `rbac-newman.yml` y `dependencias.yml` usan `group: ${{ github.workflow }}-${{ github.ref }}` con `cancel-in-progress: true` para cancelar corridas previas de la misma rama cuando llega un nuevo commit.
 3. **Evidencias preservadas incluso ante fallos (`if: always()`):**  
    Los pasos de empaquetado de reportes y subida de artefactos corren con `if: always()`, garantizando diagnóstico completo aunque un *gate* falle.
 4. **Separación por cadencia y costo:**  
@@ -174,6 +178,26 @@ sequenceDiagram
 - **Diseño:**
   - Corre dentro del contenedor oficial `semgrep/semgrep`.
   - Hace checkout del código y ejecuta `semgrep ci` autenticado con `SEMGREP_APP_TOKEN`.
+
+---
+
+### 3.6 `rbac-newman.yml` — Validación RBAC y CSRF con Postman/Newman
+
+- **Archivo:** [`.github/workflows/rbac-newman.yml`](../../.github/workflows/rbac-newman.yml)
+- **Disparadores:** `pull_request` (`main`), `push` (`main`) y `workflow_dispatch`.
+- **Herramienta y versión fijada:** `newman@6.2.3` ejecutada sobre **Node.js 22** (`actions/setup-node@v4`), consumiendo [`QA/postman/diario-financiero-rbac.postman_collection.json`](../postman/diario-financiero-rbac.postman_collection.json).
+- **Flujo detallado:**
+  1. Configura **Java 21 (Temurin)** con caché Maven y **Node.js 22**.
+  2. Empaqueta el JAR con `mvn -B -DskipTests package` (las pruebas unitarias/integración corren en `ci.yml`).
+  3. Instala `newman@6.2.3` en `"$RUNNER_TEMP/newman-cli"` (fuera del repositorio).
+  4. Genera contraseñas efímeras aleatorias desde `/dev/urandom` para `admin@diario.qa`, `usuario@diario.qa` y `auditor@diario.qa`, las guarda temporalmente con `chmod 600` en `"$RUNNER_TEMP/ci-qa-creds.env"` y arranca el JAR en `127.0.0.1:18080` con:
+     - `SPRING_PROFILES_ACTIVE=qa`
+     - `SPRING_DATASOURCE_URL="jdbc:h2:mem:diario_newman_ci;DB_CLOSE_DELAY=-1"` (H2 en memoria por corrida)
+     - `SPRINGDOC_API_DOCS_ENABLED=true` y `SPRINGDOC_SWAGGER_UI_ENABLED=true` (para validar protección `ADMIN` sobre `/v3/api-docs` y `/swagger-ui.html`)
+  5. Espera a que `http://127.0.0.1:18080/login` devuelva HTTP `200` (hasta 60 segundos).
+  6. Ejecuta `newman run` pasando `base_url` y las contraseñas efímeras por `--env-var`, generando reporte `--reporters cli,junit` en `QA/postman/reports/newman-rbac-junit.xml`.
+  7. **Seguridad del reporte:** no se utiliza el reporter `json` de Newman porque incluiría el cuerpo de `POST /login` con contraseñas; el reporte JUnit XML registra únicamente nombres de casos y resultados de aserciones.
+  8. En `if: always()`, detiene el proceso Java (`kill`), elimina `"$RUNNER_TEMP/ci-qa-creds.env"` y `"$RUNNER_TEMP/ci-backups"`, y publica el artefacto `rbac-newman-report` con retención de **30 días**.
 
 ---
 

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Diario Financiero - RBAC y Seguridad QA" tests="28" time="0.654">
+  <testsuite name="01 - Anónimo (sin sesión) / GET /api/graficas sin sesión redirige a /login" id="9595de49-624f-4ed6-b2ac-c578ded1b6c4" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.021">
+    <testcase name="Anónimo recibe 302 hacia /login" time="0.021" classname="01AnonimoSinSesionGetApiGraficasSinSesionRedirigeALogin"/>
+  </testsuite>
+  <testsuite name="01 - Anónimo (sin sesión) / GET /respaldo sin sesión redirige a /login" id="61d8b998-bf73-4ccc-9609-843dad4e7ba4" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Anónimo en /respaldo recibe 302 hacia /login" time="0.003" classname="01AnonimoSinSesionGetRespaldoSinSesionRedirigeALogin"/>
+  </testsuite>
+  <testsuite name="01 - Anónimo (sin sesión) / GET /v3/api-docs sin sesión redirige a /login" id="915a264b-7c69-4087-86a7-ebcf2b159962" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.002">
+    <testcase name="Anónimo en /v3/api-docs recibe 302 hacia /login" time="0.002" classname="01AnonimoSinSesionGetV3ApiDocsSinSesionRedirigeALogin"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / GET /login (obtener CSRF para AUDITOR)" id="ce0cbba0-63eb-457f-b441-a63aa2844e00" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="Página de login accesible (200)" time="0.009" classname="02RolAuditorSoloLecturaGetLoginObtenerCsrfParaAuditor"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / POST /login como auditor@diario.qa" id="d19b0e9c-9c1b-4897-a115-7cc5164e2b15" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.148">
+    <testcase name="Login AUDITOR redirige a / (no a /login?error)" time="0.148" classname="02RolAuditorSoloLecturaPostLoginComoAuditorDiarioQa"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR GET /api/graficas -> 200 OK" id="e1fcb5e2-7509-43be-8ba7-de04f81c2d74" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.032">
+    <testcase name="AUDITOR puede leer /api/graficas" time="0.032" classname="02RolAuditorSoloLecturaAuditorGetApiGraficas200Ok"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR GET /movimientos -> 200 OK (y extraer CSRF)" id="8b819e52-380b-436d-843b-43864dc2cc90" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.066">
+    <testcase name="AUDITOR puede consultar /movimientos" time="0.066" classname="02RolAuditorSoloLecturaAuditorGetMovimientos200OkYExtraerCsrf"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR GET /movimientos/nuevo -> 403 Forbidden" id="dcc6bda5-f50e-408c-89d0-70a030bf6c66" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.011">
+    <testcase name="AUDITOR recibe 403 en formulario de captura" time="0.011" classname="02RolAuditorSoloLecturaAuditorGetMovimientosNuevo403Forbidden"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR POST /movimientos -> 403 Forbidden" id="54550aa3-201a-46e9-a980-8e29996759f6" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="AUDITOR recibe 403 al intentar mutación POST" time="0.005" classname="02RolAuditorSoloLecturaAuditorPostMovimientos403Forbidden"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR GET /respaldo -> 403 Forbidden" id="07d87804-cdba-49a4-a769-397c8de45371" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="AUDITOR recibe 403 en /respaldo" time="0.004" classname="02RolAuditorSoloLecturaAuditorGetRespaldo403Forbidden"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR GET /v3/api-docs -> 403 Forbidden" id="6a2e3c2b-bb9c-4be9-a50d-7c7ca4ecba7f" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="AUDITOR recibe 403 en /v3/api-docs" time="0.004" classname="02RolAuditorSoloLecturaAuditorGetV3ApiDocs403Forbidden"/>
+  </testsuite>
+  <testsuite name="02 - Rol AUDITOR (solo lectura) / AUDITOR POST /logout con CSRF" id="feb82aad-7909-4777-9287-aa68ac270ce8" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.002">
+    <testcase name="Logout de AUDITOR redirige a /login?logout" time="0.002" classname="02RolAuditorSoloLecturaAuditorPostLogoutConCsrf"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / GET /login (obtener CSRF para USER)" id="f081574d-de81-4873-b7f1-ea19100ed52a" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="Página de login accesible (200)" time="0.006" classname="03RolUserOperacionFinancieraGetLoginObtenerCsrfParaUser"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / POST /login como usuario@diario.qa" id="747cd8a2-1cf9-47a3-9e28-d9b049e30a82" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.073">
+    <testcase name="Login USER exitoso" time="0.073" classname="03RolUserOperacionFinancieraPostLoginComoUsuarioDiarioQa"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER GET /movimientos/nuevo -> 200 OK (y extraer CSRF)" id="4573854b-c9d5-4a65-93cf-f7946a3c33b1" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.032">
+    <testcase name="USER puede abrir formulario de captura" time="0.032" classname="03RolUserOperacionFinancieraUserGetMovimientosNuevo200OkYExtraerCsrf"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER GET /api/graficas -> 200 OK" id="cfcd6c45-f904-4b45-bca6-f63e3d6c6f35" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.007">
+    <testcase name="USER puede leer /api/graficas" time="0.007" classname="03RolUserOperacionFinancieraUserGetApiGraficas200Ok"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER GET /respaldo -> 403 Forbidden" id="f1820880-f486-4f00-b5b4-9ff71ec79514" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="USER recibe 403 en /respaldo" time="0.003" classname="03RolUserOperacionFinancieraUserGetRespaldo403Forbidden"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER POST /respaldo/crear -> 403 Forbidden" id="bd77599f-4df5-4feb-9abd-eaa872b7cf13" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="USER recibe 403 al intentar crear respaldo" time="0.004" classname="03RolUserOperacionFinancieraUserPostRespaldoCrear403Forbidden"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER GET /v3/api-docs -> 403 Forbidden" id="12b93dce-7d6c-437d-8e20-42b05220b303" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="USER recibe 403 en /v3/api-docs" time="0.004" classname="03RolUserOperacionFinancieraUserGetV3ApiDocs403Forbidden"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER GET /swagger-ui.html -> 403 Forbidden" id="95965da4-bec2-40f5-a22a-800f4a074dd6" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="USER recibe 403 en /swagger-ui.html" time="0.003" classname="03RolUserOperacionFinancieraUserGetSwaggerUiHtml403Forbidden"/>
+  </testsuite>
+  <testsuite name="03 - Rol USER (operación financiera) / USER POST /logout con CSRF" id="3934964c-ba07-44fe-bb05-7126f5ee130e" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.001">
+    <testcase name="Logout de USER redirige a /login?logout" time="0.001" classname="03RolUserOperacionFinancieraUserPostLogoutConCsrf"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / GET /login (obtener CSRF para ADMIN)" id="136f0cde-ce33-4588-b5cc-1c09a1a69b88" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="Página de login accesible (200)" time="0.005" classname="04RolAdminYVerificacionCsrfGetLoginObtenerCsrfParaAdmin"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / POST /login como admin@diario.qa" id="9d69260d-821e-4da9-a0db-86209d9d1363" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.072">
+    <testcase name="Login ADMIN exitoso" time="0.072" classname="04RolAdminYVerificacionCsrfPostLoginComoAdminDiarioQa"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / ADMIN GET /respaldo -> 200 OK (y extraer CSRF)" id="b08c589e-c776-475b-bd1f-dc9b71f36bfa" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="ADMIN puede acceder a /respaldo" time="0.014" classname="04RolAdminYVerificacionCsrfAdminGetRespaldo200OkYExtraerCsrf"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / ADMIN GET /v3/api-docs -> 200 OK" id="5aa979e0-355e-4ca7-919c-2cab1d83c2f8" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.102">
+    <testcase name="ADMIN accede a /v3/api-docs con OpenAPI 3.x" time="0.102" classname="04RolAdminYVerificacionCsrfAdminGetV3ApiDocs200Ok"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / ADMIN GET /swagger-ui.html -> 200 OK" id="0ec5cf0e-8c50-49b4-84d9-3ddd397a5941" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.015">
+    <testcase name="ADMIN accede a Swagger UI" time="0.015" classname="04RolAdminYVerificacionCsrfAdminGetSwaggerUiHtml200Ok"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / ADMIN POST /logout sin CSRF -> 403 Forbidden" id="1e2a6382-86f5-4bfb-9367-9fbe8ecf4a2a" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="POST sin token CSRF es rechazado (403)" time="0.004" classname="04RolAdminYVerificacionCsrfAdminPostLogoutSinCsrf403Forbidden"/>
+  </testsuite>
+  <testsuite name="04 - Rol ADMIN y verificación CSRF / ADMIN POST /logout con CSRF" id="44fbd30c-bba4-456a-aa82-e0afe8b3c391" timestamp="2026-12-10T22:37:29.846Z" tests="1" failures="0" errors="0" time="0.002">
+    <testcase name="Logout final de ADMIN redirige a /login?logout" time="0.002" classname="04RolAdminYVerificacionCsrfAdminPostLogoutConCsrf"/>
+  </testsuite>
+</testsuites>

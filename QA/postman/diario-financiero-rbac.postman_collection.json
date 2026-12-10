@@ -1,0 +1,757 @@
+{
+  "info": {
+    "name": "Diario Financiero - RBAC y Seguridad QA",
+    "_postman_id": "a7c1f9c2-8a4f-4a7b-9c2d-3e8a7f1e1001",
+    "description": "Colección automatizada para validar autenticación, protección CSRF, matriz RBAC (Anónimo, AUDITOR, USER, ADMIN) y acceso a OpenAPI/Swagger UI.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "qa_admin_password",
+      "value": ""
+    },
+    {
+      "key": "qa_user_password",
+      "value": ""
+    },
+    {
+      "key": "qa_auditor_password",
+      "value": ""
+    },
+    {
+      "key": "csrf_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Anónimo (sin sesión)",
+      "item": [
+        {
+          "name": "GET /api/graficas sin sesión redirige a /login",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Anónimo recibe 302 hacia /login', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/graficas"
+          }
+        },
+        {
+          "name": "GET /respaldo sin sesión redirige a /login",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Anónimo en /respaldo recibe 302 hacia /login', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/respaldo"
+          }
+        },
+        {
+          "name": "GET /v3/api-docs sin sesión redirige a /login",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Anónimo en /v3/api-docs recibe 302 hacia /login', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/v3/api-docs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Rol AUDITOR (solo lectura)",
+      "item": [
+        {
+          "name": "GET /login (obtener CSRF para AUDITOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Página de login accesible (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const m = pm.response.text().match(/name=\"_csrf\"\\s+value=\"([^\"]+)\"/);",
+                  "pm.expect(m, 'Debe existir token _csrf en /login').to.not.be.null;",
+                  "pm.collectionVariables.set('csrf_token', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "POST /login como auditor@diario.qa",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login AUDITOR redirige a / (no a /login?error)', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(loc).to.not.include('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "email", "value": "auditor@diario.qa", "type": "text" },
+                { "key": "password", "value": "{{qa_auditor_password}}", "type": "text" },
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "AUDITOR GET /api/graficas -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AUDITOR puede leer /api/graficas', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('mes');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/graficas"
+          }
+        },
+        {
+          "name": "AUDITOR GET /movimientos -> 200 OK (y extraer CSRF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AUDITOR puede consultar /movimientos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const m = pm.response.text().match(/name=\"_csrf\"\\s+value=\"([^\"]+)\"/);",
+                  "pm.expect(m, 'Debe existir _csrf en layout autenticado').to.not.be.null;",
+                  "pm.collectionVariables.set('csrf_token', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/movimientos"
+          }
+        },
+        {
+          "name": "AUDITOR GET /movimientos/nuevo -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AUDITOR recibe 403 en formulario de captura', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/movimientos/nuevo"
+          }
+        },
+        {
+          "name": "AUDITOR POST /movimientos -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AUDITOR recibe 403 al intentar mutación POST', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/movimientos"
+          }
+        },
+        {
+          "name": "AUDITOR GET /respaldo -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AUDITOR recibe 403 en /respaldo', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/respaldo"
+          }
+        },
+        {
+          "name": "AUDITOR GET /v3/api-docs -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AUDITOR recibe 403 en /v3/api-docs', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/v3/api-docs"
+          }
+        },
+        {
+          "name": "AUDITOR POST /logout con CSRF",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout de AUDITOR redirige a /login?logout', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login?logout');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Rol USER (operación financiera)",
+      "item": [
+        {
+          "name": "GET /login (obtener CSRF para USER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Página de login accesible (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const m = pm.response.text().match(/name=\"_csrf\"\\s+value=\"([^\"]+)\"/);",
+                  "pm.expect(m, 'Debe existir token _csrf en /login').to.not.be.null;",
+                  "pm.collectionVariables.set('csrf_token', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "POST /login como usuario@diario.qa",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login USER exitoso', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(loc).to.not.include('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "email", "value": "usuario@diario.qa", "type": "text" },
+                { "key": "password", "value": "{{qa_user_password}}", "type": "text" },
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "USER GET /movimientos/nuevo -> 200 OK (y extraer CSRF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER puede abrir formulario de captura', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const m = pm.response.text().match(/name=\"_csrf\"\\s+value=\"([^\"]+)\"/);",
+                  "pm.expect(m, 'Debe existir _csrf en layout autenticado').to.not.be.null;",
+                  "pm.collectionVariables.set('csrf_token', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/movimientos/nuevo"
+          }
+        },
+        {
+          "name": "USER GET /api/graficas -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER puede leer /api/graficas', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/graficas"
+          }
+        },
+        {
+          "name": "USER GET /respaldo -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER recibe 403 en /respaldo', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/respaldo"
+          }
+        },
+        {
+          "name": "USER POST /respaldo/crear -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER recibe 403 al intentar crear respaldo', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/respaldo/crear"
+          }
+        },
+        {
+          "name": "USER GET /v3/api-docs -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER recibe 403 en /v3/api-docs', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/v3/api-docs"
+          }
+        },
+        {
+          "name": "USER GET /swagger-ui.html -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('USER recibe 403 en /swagger-ui.html', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/swagger-ui.html"
+          }
+        },
+        {
+          "name": "USER POST /logout con CSRF",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout de USER redirige a /login?logout', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login?logout');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Rol ADMIN y verificación CSRF",
+      "item": [
+        {
+          "name": "GET /login (obtener CSRF para ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Página de login accesible (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const m = pm.response.text().match(/name=\"_csrf\"\\s+value=\"([^\"]+)\"/);",
+                  "pm.expect(m, 'Debe existir token _csrf en /login').to.not.be.null;",
+                  "pm.collectionVariables.set('csrf_token', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "POST /login como admin@diario.qa",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login ADMIN exitoso', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(loc).to.not.include('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "email", "value": "admin@diario.qa", "type": "text" },
+                { "key": "password", "value": "{{qa_admin_password}}", "type": "text" },
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "ADMIN GET /respaldo -> 200 OK (y extraer CSRF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN puede acceder a /respaldo', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const m = pm.response.text().match(/name=\"_csrf\"\\s+value=\"([^\"]+)\"/);",
+                  "pm.expect(m, 'Debe existir _csrf en layout autenticado').to.not.be.null;",
+                  "pm.collectionVariables.set('csrf_token', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/respaldo"
+          }
+        },
+        {
+          "name": "ADMIN GET /v3/api-docs -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN accede a /v3/api-docs con OpenAPI 3.x', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.openapi).to.match(/^3\\./);",
+                  "    pm.expect(json.paths).to.have.property('/api/graficas');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/v3/api-docs"
+          }
+        },
+        {
+          "name": "ADMIN GET /swagger-ui.html -> 200 OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ADMIN accede a Swagger UI', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include('Swagger UI');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/swagger-ui.html"
+          }
+        },
+        {
+          "name": "ADMIN POST /logout sin CSRF -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST sin token CSRF es rechazado (403)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/logout"
+          }
+        },
+        {
+          "name": "ADMIN POST /logout con CSRF",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout final de ADMIN redirige a /login?logout', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login?logout');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "_csrf", "value": "{{csrf_token}}", "type": "text" }
+              ]
+            },
+            "url": "{{base_url}}/logout"
+          }
+        }
+      ]
+    }
+  ]
+}

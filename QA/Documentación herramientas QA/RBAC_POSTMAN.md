@@ -114,3 +114,52 @@ $env:SPRINGDOC_SWAGGER_UI_ENABLED = "true"
 | 8. Protección CSRF activa | Cualquier sesión | `POST /logout` sin `_csrf` | `403 Forbidden` |
 
 Esta matriz está cubierta automáticamente en [`RbacSecurityTest.java`](../../src/test/java/com/diariofinanciero/security/RbacSecurityTest.java) y [`OpenApiContractTest.java`](../../src/test/java/com/diariofinanciero/web/OpenApiContractTest.java).
+
+---
+
+## Colección importable y automatización con Newman / GitHub Actions
+
+El repositorio incluye los artefactos listos para ejecutar la matriz de 28 comprobaciones tanto en **Postman** como por CLI con **Newman**:
+
+- **Colección Postman (28 peticiones en 4 carpetas):** [`QA/postman/diario-financiero-rbac.postman_collection.json`](../postman/diario-financiero-rbac.postman_collection.json)
+  - `01 - Anónimo`
+  - `02 - Rol AUDITOR`
+  - `03 - Rol USER`
+  - `04 - Rol ADMIN y verificación CSRF`
+- **Plantilla de environment (sin secretos embebidos):** [`QA/postman/diario-financiero-qa.postman_environment.json`](../postman/diario-financiero-qa.postman_environment.json)
+- **Workflow CI automatizado:** [`.github/workflows/rbac-newman.yml`](../../.github/workflows/rbac-newman.yml)
+
+### Uso en Postman Desktop / Web
+
+1. Importa `QA/postman/diario-financiero-rbac.postman_collection.json` y `QA/postman/diario-financiero-qa.postman_environment.json`.
+2. Selecciona el environment **Diario Financiero - QA** y completa únicamente en tu sesión local los valores *Current value* de `qa_admin_password`, `qa_user_password` y `qa_auditor_password` (deben coincidir con las variables con las que arrancaste el perfil `qa`).
+3. Ejecuta la colección completa con **Collection Runner** (en orden secuencial; los scripts extraen `_csrf` automáticamente y cierran sesión entre roles).
+
+### Ejecución local automatizada con Newman (sin instalar Postman)
+
+Con la aplicación arrancada en el perfil `qa` (y SpringDoc habilitado si quieres validar también `/v3/api-docs` y `/swagger-ui.html`), ejecuta en macOS/Linux (`zsh`/`bash`):
+
+```bash
+npx --yes newman@6.2.3 run QA/postman/diario-financiero-rbac.postman_collection.json \
+  --env-var "base_url=http://127.0.0.1:8080" \
+  --env-var "qa_admin_password=$QA_ADMIN_PASSWORD" \
+  --env-var "qa_user_password=$QA_USER_PASSWORD" \
+  --env-var "qa_auditor_password=$QA_AUDITOR_PASSWORD" \
+  --reporters cli,junit \
+  --reporter-junit-export QA/postman/reports/newman-rbac-junit.xml
+```
+
+En Windows PowerShell:
+
+```powershell
+npx --yes newman@6.2.3 run QA\postman\diario-financiero-rbac.postman_collection.json `
+  --env-var "base_url=http://127.0.0.1:8080" `
+  --env-var "qa_admin_password=$env:QA_ADMIN_PASSWORD" `
+  --env-var "qa_user_password=$env:QA_USER_PASSWORD" `
+  --env-var "qa_auditor_password=$env:QA_AUDITOR_PASSWORD" `
+  --reporters cli,junit `
+  --reporter-junit-export QA\postman\reports\newman-rbac-junit.xml
+```
+
+> [!IMPORTANT]
+> Utiliza `--reporters cli,junit` y evita `--reporters json` con esta colección, ya que el reporte JSON estándar de Newman serializa los cuerpos de `POST /login` con las contraseñas usadas durante la prueba. En CI (`.github/workflows/rbac-newman.yml`), las contraseñas se generan de forma efímera por corrida y se publica únicamente `QA/postman/reports/newman-rbac-junit.xml`.
