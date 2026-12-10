@@ -1,4 +1,5 @@
 name: semgrep
+run-name: "Semgrep #${{ github.run_number }} · ${{ github.event_name }}"
 
 on:
   pull_request:
@@ -16,4 +17,6 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - run: semgrep scan --config auto --error
+      - run: semgrep ci
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}

@@ -1,4 +1,5 @@
 name: dependencias
+run-name: "Dependency-Check + FOSSA #${{ github.run_number }} · ${{ github.event_name }}"
 
 on:
   pull_request:
