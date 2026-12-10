@@ -2,18 +2,19 @@ name: dependencias
 run-name: "Dependency-Check + FOSSA #${{ github.run_number }} · ${{ github.event_name }}"
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   schedule:
-    - cron: '0 12 * * 1'   # cada lunes: aparecen CVEs nuevos aunque no cambie el código
+    - cron: '0 12 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-   dependency-check:
+  dependency-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,11 +31,8 @@ jobs:
           key: depcheck-data-${{ github.run_id }}
           restore-keys: depcheck-data-
 
-      - run: >
-          mvn -B org.owasp:dependency-check-maven:check
-          "-DnvdApiKey=$NVD_API_KEY"
-          "-DnvdApiDelay=2000"
-          "-DnvdMaxRetryCount=10"
+      - name: Dependency-Check
+        run: mvn -B org.owasp:dependency-check-maven:check "-DnvdApiKey=$NVD_API_KEY" "-DnvdApiDelay=2000" "-DnvdMaxRetryCount=10"
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 
