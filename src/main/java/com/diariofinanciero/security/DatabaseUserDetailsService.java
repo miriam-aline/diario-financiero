@@ -1,34 +1,27 @@
-
 package com.diariofinanciero.security;
 
 import com.diariofinanciero.domain.AppUser;
-import com.diariofinanciero.repository.AppUserRepository;
+import com.diariofinanciero.service.UsuarioAuthService;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Locale;
 
 @Service
 public class DatabaseUserDetailsService implements UserDetailsService {
 
-    private final AppUserRepository repository;
+    private final UsuarioAuthService usuarioAuthService;
 
-    public DatabaseUserDetailsService(AppUserRepository repository) {
-        this.repository = repository;
+    public DatabaseUserDetailsService(UsuarioAuthService usuarioAuthService) {
+        this.usuarioAuthService = usuarioAuthService;
     }
 
     @Override
-    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
 
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-
-        AppUser appUser = repository.findByEmail(normalizedEmail)
+        AppUser appUser = usuarioAuthService.buscarPorEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException(
                         "Usuario o contraseña incorrectos."));
 
