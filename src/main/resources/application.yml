@@ -60,7 +60,10 @@ logging:
 springdoc:
   api-docs:
     enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+    path: /v3/api-docs
   paths-to-match: /api/**
   swagger-ui:
-    enabled: false
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
+    path: /swagger-ui.html
+    operations-sorter: method
 

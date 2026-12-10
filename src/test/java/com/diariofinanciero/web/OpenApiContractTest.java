@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:openapi_contract_test;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "springdoc.api-docs.enabled=true"
+        "springdoc.api-docs.enabled=true",
+        "springdoc.swagger-ui.enabled=true"
 })
 class OpenApiContractTest {
 
@@ -43,11 +44,39 @@ class OpenApiContractTest {
     }
 
     @Test
-    @DisplayName("GET /v3/api-docs sin sesión debe redirigir a /login (Spring Security activo)")
+    @DisplayName("GET /v3/api-docs y /swagger-ui.html sin sesión deben redirigir a /login (Spring Security activo)")
     void apiDocsRequiereAutenticacion() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+
+        mockMvc.perform(get("/swagger-ui.html"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @WithMockUser(username = "usuario@ejemplo.com")
+    @DisplayName("GET /swagger-ui.html autenticado redirige a la UI y sirve /swagger-ui/index.html")
+    void swaggerUiAutenticadoDisponible() throws Exception {
+        mockMvc.perform(get("/swagger-ui.html"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/swagger-ui/index.html"));
+
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Swagger UI")));
+
+        mockMvc.perform(get("/v3/api-docs/swagger-config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("/v3/api-docs"));
+
+        mockMvc.perform(get("/swagger-ui/swagger-ui.css"))
+                .andExpect(status().isOk());
     }
 
     @Test
