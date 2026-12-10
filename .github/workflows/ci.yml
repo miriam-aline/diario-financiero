@@ -38,13 +38,17 @@ jobs:
         continue-on-error: true
 
       # Jdeps (viene con el JDK). -verbose:class y -summary son incompatibles
+      # Jdeps (viene con el JDK). -verbose:class y -summary son incompatibles
       - name: Jdeps
         if: always()
         run: |
-          ls -la target/classes || { echo "target/classes no existe: revisa el paso Maven verify"; exit 1; }
           mkdir -p reporte
-          mvn -B -q dependency:build-classpath -Dmdep.outputFile=cp.txt
-          jdeps -verbose:class -cp "$(cat cp.txt)" target/classes > reporte/jdeps.txt
+          jdeps --ignore-missing-deps -verbose:class target/classes > reporte/jdeps.txt 2> reporte/jdeps-error.txt || {
+            echo "--- jdeps falló, stderr: ---"
+            cat reporte/jdeps-error.txt
+            exit 1
+          }
+          head -20 reporte/jdeps.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
