@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
@@ -33,12 +37,14 @@ jobs:
         run: mvn -B -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs "-Dspotbugs.htmlOutput=true"
         continue-on-error: true
 
+      # Jdeps (viene con el JDK). -verbose:class y -summary son incompatibles
       - name: Jdeps
         if: always()
         run: |
           ls -la target/classes || { echo "target/classes no existe: revisa el paso Maven verify"; exit 1; }
           mkdir -p reporte
-          jdeps -verbose:class -summary target/classes > reporte/jdeps.txt
+          mvn -B -q dependency:build-classpath -Dmdep.outputFile=cp.txt
+          jdeps -verbose:class -cp "$(cat cp.txt)" target/classes > reporte/jdeps.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
