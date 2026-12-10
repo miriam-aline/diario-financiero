@@ -1,0 +1,16 @@
+{
+    "name": "diario-financiero-frontend",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "lint": "eslint \"src/main/resources/static/js/**/*.js\"",
+        "format": "prettier --write \"src/main/resources/static/js/**/*.js\" \"src/main/resources/static/css/**/*.css\"",
+        "format:check": "prettier --check \"src/main/resources/static/js/**/*.js\" \"src/main/resources/static/css/**/*.css\""
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.16.0",
+        "globals": "^17.15.0",
+        "prettier": "^3.10.2"
+    }
+}

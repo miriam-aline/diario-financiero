@@ -1,6 +1,7 @@
 # Build Maven
 target/
 !.mvn/wrapper/maven-wrapper.jar
+node_modules/
 
 # Base de datos local y datos reales del usuario
 data/

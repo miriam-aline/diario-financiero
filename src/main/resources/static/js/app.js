@@ -19,10 +19,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (collapseBtn) {
             collapseBtn.addEventListener('click', () => {
-                const colapsado = appShell.classList.toggle('sidebar-collapsed');
-                collapseBtn.setAttribute('aria-expanded', colapsado ? 'false' : 'true');
+                const colapsado =
+                    appShell.classList.toggle('sidebar-collapsed');
+                collapseBtn.setAttribute(
+                    'aria-expanded',
+                    colapsado ? 'false' : 'true'
+                );
                 try {
-                    window.localStorage.setItem(STORAGE_SIDEBAR_KEY, colapsado ? '1' : '0');
+                    window.localStorage.setItem(
+                        STORAGE_SIDEBAR_KEY,
+                        colapsado ? '1' : '0'
+                    );
                 } catch {
                     // Ignora
                 }
@@ -96,7 +103,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (categoriaSelect && chips.length > 0) {
         const sincronizarChips = () => {
             chips.forEach((chip) => {
-                const activa = chip.getAttribute('data-categoria-id') === categoriaSelect.value;
+                const activa =
+                    chip.getAttribute('data-categoria-id') ===
+                    categoriaSelect.value;
                 chip.classList.toggle('active', activa);
             });
         };
@@ -172,10 +181,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dropzone && fileInput && fileLabel) {
         const actualizarNombre = () => {
             if (fileInput.files && fileInput.files.length > 0) {
-                fileLabel.textContent = 'Archivo listo: ' + fileInput.files[0].name;
+                fileLabel.textContent =
+                    'Archivo listo: ' + fileInput.files[0].name;
                 dropzone.classList.add('has-file');
             } else {
-                fileLabel.textContent = 'Arrastra aquí tu archivo .csv o haz clic para seleccionarlo';
+                fileLabel.textContent =
+                    'Arrastra aquí tu archivo .csv o haz clic para seleccionarlo';
                 dropzone.classList.remove('has-file');
             }
         };
@@ -194,7 +205,11 @@ document.addEventListener('DOMContentLoaded', () => {
         dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropzone.classList.remove('dragover');
-            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            if (
+                e.dataTransfer &&
+                e.dataTransfer.files &&
+                e.dataTransfer.files.length > 0
+            ) {
                 fileInput.files = e.dataTransfer.files;
                 actualizarNombre();
             }
@@ -214,9 +229,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!form || !dialog || !dialogMessage) {
                 return;
             }
-            const descripcion = form.getAttribute('data-descripcion') || 'este registro';
+            const descripcion =
+                form.getAttribute('data-descripcion') || 'este registro';
             formularioPendiente = form;
-            dialogMessage.textContent = '¿Seguro que deseas eliminar "' + descripcion + '"?';
+            dialogMessage.textContent =
+                '¿Seguro que deseas eliminar "' + descripcion + '"?';
             dialog.showModal();
         });
     });
@@ -293,12 +310,16 @@ document.addEventListener('DOMContentLoaded', () => {
         let filtroEstado = 'todas';
 
         const aplicarFiltrosMsi = () => {
-            const termino = (msiSearchInput ? msiSearchInput.value : '').trim().toLowerCase();
+            const termino = (msiSearchInput ? msiSearchInput.value : '')
+                .trim()
+                .toLowerCase();
             let visibles = 0;
 
             msiCards.forEach((card) => {
                 const estado = card.getAttribute('data-msi-estado') || '';
-                const texto = (card.getAttribute('data-msi-texto') || '').toLowerCase();
+                const texto = (
+                    card.getAttribute('data-msi-texto') || ''
+                ).toLowerCase();
 
                 const coincideEstado =
                     filtroEstado === 'todas' ||
@@ -325,7 +346,9 @@ document.addEventListener('DOMContentLoaded', () => {
         msiFilterBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 filtroEstado = btn.getAttribute('data-msi-filter') || 'todas';
-                msiFilterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+                msiFilterBtns.forEach((b) =>
+                    b.classList.toggle('active', b === btn)
+                );
                 aplicarFiltrosMsi();
             });
         });
