@@ -29,9 +29,24 @@ public class AppUser {
     }
 
     public AppUser(String email, String passwordHash) {
+        this(email, passwordHash, RolUsuario.USER);
+    }
+
+    public AppUser(String email, String passwordHash, RolUsuario rol) {
+        if (rol == null) {
+            throw new IllegalArgumentException("El rol de usuario es obligatorio");
+        }
         this.email = email;
         this.passwordHash = passwordHash;
-        this.role = "USER";
+        this.role = rol.name();
+    }
+
+    public void actualizarCredenciales(String passwordHash, RolUsuario rol) {
+        if (rol == null) {
+            throw new IllegalArgumentException("El rol de usuario es obligatorio");
+        }
+        this.passwordHash = passwordHash;
+        this.role = rol.name();
     }
 
     public Long getId() {

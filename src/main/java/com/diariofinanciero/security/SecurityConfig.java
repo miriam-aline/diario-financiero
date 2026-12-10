@@ -1,8 +1,8 @@
-
 package com.diariofinanciero.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,6 +23,38 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/register", "/error", "/css/**").permitAll()
+                        .requestMatchers(
+                                "/respaldo/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**"
+                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET,
+                                "/movimientos/nuevo",
+                                "/movimientos/*/editar"
+                        ).hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.GET,
+                                "/",
+                                "/movimientos",
+                                "/diario",
+                                "/presupuestos",
+                                "/tarjetas",
+                                "/recurrentes",
+                                "/graficas",
+                                "/api/graficas",
+                                "/importacion",
+                                "/importacion/revision",
+                                "/importacion/ejemplo.csv",
+                                "/exportar/movimientos.csv"
+                        ).hasAnyRole("ADMIN", "USER", "AUDITOR")
+                        .requestMatchers(HttpMethod.POST,
+                                "/movimientos/**",
+                                "/diario/**",
+                                "/presupuestos/**",
+                                "/tarjetas/**",
+                                "/recurrentes/**",
+                                "/importacion/**"
+                        ).hasAnyRole("ADMIN", "USER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

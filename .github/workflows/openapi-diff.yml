@@ -87,6 +87,12 @@ jobs:
           fi
 
           mkdir -p "$RUNNER_TEMP/ci-backups"
+          CI_ADMIN_PASS="CiOpenApi_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          printf '%s' "${CI_ADMIN_PASS}" > "$RUNNER_TEMP/ci-admin-pass"
+          chmod 600 "$RUNNER_TEMP/ci-admin-pass"
+
+          SPRING_PROFILES_ACTIVE=qa \
+          QA_ADMIN_PASSWORD="${CI_ADMIN_PASS}" \
           SPRING_DATASOURCE_URL="jdbc:h2:mem:diario_ci;DB_CLOSE_DELAY=-1" \
           SPRING_DATASOURCE_USERNAME=sa \
           SPRING_DATASOURCE_PASSWORD="" \
@@ -127,22 +133,9 @@ jobs:
             exit 1
           fi
 
-          REG_CSRF=$(curl -s -c "${COOKIES}" "${BASE_URL}/register" \
-            | grep -o 'name="_csrf" value="[^"]*"' | head -n 1 | sed 's/.*value="\([^"]*\)".*/\1/')
-          if [ -z "${REG_CSRF}" ]; then
-            echo "No se pudo extraer token CSRF de /register"
-            exit 1
-          fi
+          CI_PASS=$(cat "$RUNNER_TEMP/ci-admin-pass")
 
-          CI_PASS="CiOpenApi_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-          curl -fsS -b "${COOKIES}" -c "${COOKIES}" -o /dev/null \
-            -X POST "${BASE_URL}/register" \
-            --data-urlencode "email=ci-openapi@example.local" \
-            --data-urlencode "password=${CI_PASS}" \
-            --data-urlencode "confirmation=${CI_PASS}" \
-            --data-urlencode "_csrf=${REG_CSRF}"
-
-          LOGIN_CSRF=$(curl -s -b "${COOKIES}" -c "${COOKIES}" "${BASE_URL}/login" \
+          LOGIN_CSRF=$(curl -s -c "${COOKIES}" "${BASE_URL}/login" \
             | grep -o 'name="_csrf" value="[^"]*"' | head -n 1 | sed 's/.*value="\([^"]*\)".*/\1/')
           if [ -z "${LOGIN_CSRF}" ]; then
             echo "No se pudo extraer token CSRF de /login"
@@ -151,12 +144,12 @@ jobs:
 
           curl -fsS -b "${COOKIES}" -c "${COOKIES}" -o /dev/null \
             -X POST "${BASE_URL}/login" \
-            --data-urlencode "email=ci-openapi@example.local" \
+            --data-urlencode "email=admin@diario.qa" \
             --data-urlencode "password=${CI_PASS}" \
             --data-urlencode "_csrf=${LOGIN_CSRF}"
 
           curl -fsS -b "${COOKIES}" "${BASE_URL}/v3/api-docs" | jq -S '.' > QA/openapi/openapi-current.json
-          rm -f "${COOKIES}"
+          rm -f "${COOKIES}" "$RUNNER_TEMP/ci-admin-pass"
 
       - name: Detener aplicación candidata y limpiar estado temporal
         if: always()
@@ -168,7 +161,7 @@ jobs:
               wait "${APP_PID}" 2>/dev/null || true
             fi
           fi
-          rm -rf "$RUNNER_TEMP/ci-cookies.txt" "$RUNNER_TEMP/ci-data" "$RUNNER_TEMP/ci-backups"
+          rm -rf "$RUNNER_TEMP/ci-cookies.txt" "$RUNNER_TEMP/ci-admin-pass" "$RUNNER_TEMP/ci-data" "$RUNNER_TEMP/ci-backups"
 
       - name: Validar especificación OpenAPI generada
         id: validate_spec

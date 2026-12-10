@@ -60,8 +60,18 @@ class OpenApiContractTest {
     }
 
     @Test
-    @WithMockUser(username = "usuario@ejemplo.com")
-    @DisplayName("GET /swagger-ui.html autenticado redirige a la UI y sirve /swagger-ui/index.html")
+    @WithMockUser(username = "usuario@diario.qa", roles = "USER")
+    @DisplayName("USER no puede acceder a /v3/api-docs ni /swagger-ui.html (403 Forbidden)")
+    void apiDocsYSwaggerBloqueadosParaUser() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/swagger-ui.html"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@diario.qa", roles = "ADMIN")
+    @DisplayName("GET /swagger-ui.html autenticado como ADMIN redirige a la UI y sirve /swagger-ui/index.html")
     void swaggerUiAutenticadoDisponible() throws Exception {
         mockMvc.perform(get("/swagger-ui.html"))
                 .andExpect(status().is3xxRedirection())
@@ -80,8 +90,8 @@ class OpenApiContractTest {
     }
 
     @Test
-    @WithMockUser(username = "usuario@ejemplo.com")
-    @DisplayName("GET /v3/api-docs autenticado expone solo /api/** sin rutas SSR ni esquemas sensibles")
+    @WithMockUser(username = "admin@diario.qa", roles = "ADMIN")
+    @DisplayName("GET /v3/api-docs autenticado como ADMIN expone solo /api/** sin rutas SSR ni esquemas sensibles")
     void apiDocsAutenticadoAcotadoAApi() throws Exception {
         MvcResult result = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
