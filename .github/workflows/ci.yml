@@ -33,10 +33,10 @@ jobs:
         run: mvn -B -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs "-Dspotbugs.htmlOutput=true"
         continue-on-error: true
 
-      # Jdeps (viene con el JDK)
       - name: Jdeps
         if: always()
         run: |
+          ls -la target/classes || { echo "target/classes no existe: revisa el paso Maven verify"; exit 1; }
           mkdir -p reporte
           jdeps -verbose:class -summary target/classes > reporte/jdeps.txt
 
