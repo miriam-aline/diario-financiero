@@ -329,7 +329,7 @@ oasdiff diff QA\openapi\openapi.json QA\openapi\openapi-current.json
 
 ## 6. Seguridad y buenas prácticas
 
-- **Protección por sesión:** [`SecurityConfig.java`](../../src/main/java/com/diariofinanciero/security/SecurityConfig.java) mantiene `/v3/api-docs`, `/swagger-ui.html` y `/swagger-ui/**` protegidos por autenticación (`302 -> /login` sin sesión) y con CSRF activo, validado automáticamente en [`OpenApiContractTest.java`](../../src/test/java/com/diariofinanciero/web/OpenApiContractTest.java).
+- **Protección por sesión y rol (`ADMIN`):** [`SecurityConfig.java`](../../src/main/java/com/diariofinanciero/security/SecurityConfig.java) mantiene `/v3/api-docs`, `/swagger-ui.html` y `/swagger-ui/**` protegidos por autenticación (`302 -> /login` sin sesión), restringidos al rol **`ADMIN`** (`403` para `USER`/`AUDITOR`) y con CSRF activo, validado en [`OpenApiContractTest.java`](../../src/test/java/com/diariofinanciero/web/OpenApiContractTest.java) y [`RBAC_POSTMAN.md`](./RBAC_POSTMAN.md).
 - **Apagado por defecto:** sin variables de entorno, ni `/v3/api-docs` ni `/swagger-ui.html` se exponen.
 - **No confundir contrato con seguridad:** `oasdiff` detecta rupturas de compatibilidad en el contrato OpenAPI, no vulnerabilidades de seguridad ni fallos de autorización.
 - **Actualización de línea base:** si se aprueban cambios en `/api/**`, actualiza [`QA/openapi/openapi.json`](../openapi/openapi.json) manualmente siguiendo [`QA/openapi/README.md`](../openapi/README.md).
