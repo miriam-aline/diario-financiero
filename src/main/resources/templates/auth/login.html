@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión · Diario Financiero</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+
+<body class="auth-page">
+    <div class="auth-shell">
+        <main class="auth-card">
+            <div class="auth-brand">
+                <span class="auth-brand-mark" aria-hidden="true">DF</span>
+                <div class="auth-brand-copy">
+                    <span class="auth-brand-name">Diario Financiero</span>
+                    <span class="auth-brand-sub">Espacio personal · MXN</span>
+                </div>
+            </div>
+
+            <div class="auth-header">
+                <h1 class="auth-title">Bienvenido de nuevo</h1>
+                <p class="auth-subtitle">Inicia sesión para consultar tus movimientos y presupuestos.</p>
+            </div>
+
+            <div class="alert alert-error auth-alert" role="alert" th:if="${param.error}">
+                Correo o contraseña incorrectos.
+            </div>
+            <div class="alert alert-success auth-alert" role="status" th:if="${param.logout}">
+                Has cerrado sesión correctamente.
+            </div>
+            <div class="alert alert-success auth-alert" role="status" th:if="${registroExitoso}" th:text="${registroExitoso}"></div>
+
+            <form class="auth-form" th:action="@{/login}" method="post">
+                <div class="field">
+                    <label for="email">Correo electrónico</label>
+                    <input id="email"
+                           name="email"
+                           type="email"
+                           autocomplete="username"
+                           placeholder="tu@correo.com"
+                           maxlength="254"
+                           required>
+                </div>
+
+                <div class="field">
+                    <label for="password">Contraseña</label>
+                    <input id="password"
+                           name="password"
+                           type="password"
+                           autocomplete="current-password"
+                           placeholder="••••••••••••"
+                           required>
+                </div>
+
+                <button type="submit" class="btn auth-submit">Iniciar sesión</button>
+            </form>
+
+            <p class="auth-footer">
+                ¿No tienes cuenta?
+                <a class="auth-link" th:href="@{/register}">Crear cuenta</a>
+            </p>
+        </main>
+
+        <p class="auth-note">Diario Financiero · Aplicación 100 % local en tu equipo.</p>
+    </div>
+</body>
+
+</html>
