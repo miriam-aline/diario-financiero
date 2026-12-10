@@ -1,0 +1,7 @@
+=== Validación OpenAPI (candidata) ===
+Archivo: QA/openapi/openapi-current.json
+JSON válido: OK
+Versión OpenAPI: 3.1.0
+Rutas documentadas: 1
+Acotamiento a /api/**: OK
+Revisión de campos sensibles: OK

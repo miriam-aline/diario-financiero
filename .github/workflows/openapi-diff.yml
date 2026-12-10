@@ -1,0 +1,291 @@
+name: openapi-diff
+run-name: "OpenAPI Contract Diff #${{ github.run_number }} · ${{ github.event_name }}"
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OASDIFF_VERSION: "1.43.0"
+  OASDIFF_SHA256_LINUX_AMD64: "bbea2c3c731e5f68fca65d459a239cc8cd55b2e9a0b67322c001c0c2d1ffb4c5"
+  APP_PORT: "18080"
+
+jobs:
+  openapi-contract:
+    name: Validar contrato OpenAPI y detectar breaking changes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio con historial completo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Ejecutar pruebas existentes (incluye OpenApiContractTest y ArchUnit)
+        id: tests
+        run: mvn -B test
+        continue-on-error: true
+
+      - name: Empaquetar aplicación candidata
+        run: mvn -B -DskipTests package
+
+      - name: Instalar OASDiff v${{ env.OASDIFF_VERSION }} con verificación SHA256
+        run: |
+          mkdir -p "$RUNNER_TEMP/oasdiff"
+          curl -fsSL -o "$RUNNER_TEMP/oasdiff/oasdiff.tar.gz" \
+            "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          echo "${OASDIFF_SHA256_LINUX_AMD64}  $RUNNER_TEMP/oasdiff/oasdiff.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/oasdiff/oasdiff.tar.gz" -C "$RUNNER_TEMP/oasdiff"
+          chmod +x "$RUNNER_TEMP/oasdiff/oasdiff"
+          echo "$RUNNER_TEMP/oasdiff" >> "$GITHUB_PATH"
+
+      - name: Obtener especificación OpenAPI base desde rama destino
+        id: base_spec
+        run: |
+          mkdir -p QA/openapi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_REF="${{ github.base_ref }}"
+          else
+            BASE_REF="main"
+          fi
+
+          git fetch --no-tags --depth=1 origin "${BASE_REF}"
+          BASE_PATH="QA/openapi/openapi.json"
+
+          if git cat-file -e "origin/${BASE_REF}:${BASE_PATH}" 2>/dev/null; then
+            git show "origin/${BASE_REF}:${BASE_PATH}" > "$RUNNER_TEMP/openapi-base.json"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "base_ref=${BASE_REF}" >> "$GITHUB_OUTPUT"
+            echo "Especificación base obtenida desde origin/${BASE_REF}:${BASE_PATH}"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "base_ref=${BASE_REF}" >> "$GITHUB_OUTPUT"
+            echo "::error::La rama base origin/${BASE_REF} no contiene ${BASE_PATH}. No es posible simular una comparación exitosa."
+          fi
+
+      - name: Arrancar aplicación candidata en entorno CI controlado
+        run: |
+          JAR_FILE=$(find target -maxdepth 1 -type f -name '*.jar' ! -name '*.original' | head -n 1)
+          if [ -z "${JAR_FILE}" ]; then
+            echo "No se encontró el JAR empaquetado en target/"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/ci-backups"
+          SPRING_DATASOURCE_URL="jdbc:h2:mem:diario_ci;DB_CLOSE_DELAY=-1" \
+          SPRING_DATASOURCE_USERNAME=sa \
+          SPRING_DATASOURCE_PASSWORD="" \
+          DIARIO_BACKUPS_DIR="$RUNNER_TEMP/ci-backups" \
+          SERVER_PORT="${APP_PORT}" \
+          SPRINGDOC_API_DOCS_ENABLED=true \
+          nohup java -jar "${JAR_FILE}" > "$RUNNER_TEMP/ci-app.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/ci-app.pid"
+
+      - name: Esperar disponibilidad de la aplicación candidata
+        run: |
+          APP_PID=$(cat "$RUNNER_TEMP/ci-app.pid")
+          for i in $(seq 1 60); do
+            if ! kill -0 "${APP_PID}" 2>/dev/null; then
+              echo "La aplicación terminó inesperadamente durante el arranque:"
+              cat "$RUNNER_TEMP/ci-app.log"
+              exit 1
+            fi
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${APP_PORT}/login" || true)
+            if [ "${STATUS}" = "200" ]; then
+              echo "Aplicación disponible en 127.0.0.1:${APP_PORT} (intento ${i})."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Tiempo de espera agotado para 127.0.0.1:${APP_PORT}/login"
+          cat "$RUNNER_TEMP/ci-app.log"
+          exit 1
+
+      - name: Autenticar sesión CI con CSRF y descargar /v3/api-docs
+        run: |
+          BASE_URL="http://127.0.0.1:${APP_PORT}"
+          COOKIES="$RUNNER_TEMP/ci-cookies.txt"
+
+          UNAUTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/v3/api-docs")
+          if [ "${UNAUTH_STATUS}" = "200" ]; then
+            echo "::error::/v3/api-docs respondió 200 sin autenticación; se esperaba bloqueo por Spring Security."
+            exit 1
+          fi
+
+          REG_CSRF=$(curl -s -c "${COOKIES}" "${BASE_URL}/register" \
+            | grep -o 'name="_csrf" value="[^"]*"' | head -n 1 | sed 's/.*value="\([^"]*\)".*/\1/')
+          if [ -z "${REG_CSRF}" ]; then
+            echo "No se pudo extraer token CSRF de /register"
+            exit 1
+          fi
+
+          CI_PASS="CiOpenApi_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          curl -fsS -b "${COOKIES}" -c "${COOKIES}" -o /dev/null \
+            -X POST "${BASE_URL}/register" \
+            --data-urlencode "email=ci-openapi@example.local" \
+            --data-urlencode "password=${CI_PASS}" \
+            --data-urlencode "confirmation=${CI_PASS}" \
+            --data-urlencode "_csrf=${REG_CSRF}"
+
+          LOGIN_CSRF=$(curl -s -b "${COOKIES}" -c "${COOKIES}" "${BASE_URL}/login" \
+            | grep -o 'name="_csrf" value="[^"]*"' | head -n 1 | sed 's/.*value="\([^"]*\)".*/\1/')
+          if [ -z "${LOGIN_CSRF}" ]; then
+            echo "No se pudo extraer token CSRF de /login"
+            exit 1
+          fi
+
+          curl -fsS -b "${COOKIES}" -c "${COOKIES}" -o /dev/null \
+            -X POST "${BASE_URL}/login" \
+            --data-urlencode "email=ci-openapi@example.local" \
+            --data-urlencode "password=${CI_PASS}" \
+            --data-urlencode "_csrf=${LOGIN_CSRF}"
+
+          curl -fsS -b "${COOKIES}" "${BASE_URL}/v3/api-docs" | jq -S '.' > QA/openapi/openapi-current.json
+          rm -f "${COOKIES}"
+
+      - name: Detener aplicación candidata y limpiar estado temporal
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/ci-app.pid" ]; then
+            APP_PID=$(cat "$RUNNER_TEMP/ci-app.pid")
+            if kill -0 "${APP_PID}" 2>/dev/null; then
+              kill "${APP_PID}" 2>/dev/null || true
+              wait "${APP_PID}" 2>/dev/null || true
+            fi
+          fi
+          rm -rf "$RUNNER_TEMP/ci-cookies.txt" "$RUNNER_TEMP/ci-data" "$RUNNER_TEMP/ci-backups"
+
+      - name: Validar especificación OpenAPI generada
+        id: validate_spec
+        run: |
+          REPORT="QA/openapi/validation-report.txt"
+          {
+            echo "=== Validación OpenAPI (candidata) ==="
+            echo "Archivo: QA/openapi/openapi-current.json"
+          } > "${REPORT}"
+
+          if ! jq empty QA/openapi/openapi-current.json 2>>"${REPORT}"; then
+            echo "ERROR: JSON inválido." >> "${REPORT}"
+            exit 1
+          fi
+
+          OPENAPI_VER=$(jq -r '.openapi // empty' QA/openapi/openapi-current.json)
+          PATH_COUNT=$(jq '.paths | length' QA/openapi/openapi-current.json)
+          NON_API_PATHS=$(jq -r '.paths | keys[] | select(startswith("/api/") | not)' QA/openapi/openapi-current.json)
+
+          {
+            echo "JSON válido: OK"
+            echo "Versión OpenAPI: ${OPENAPI_VER}"
+            echo "Rutas documentadas: ${PATH_COUNT}"
+          } >> "${REPORT}"
+
+          if [[ "${OPENAPI_VER}" != 3.* ]]; then
+            echo "ERROR: Se esperaba OpenAPI 3.x, se obtuvo '${OPENAPI_VER}'." >> "${REPORT}"
+            exit 1
+          fi
+
+          if [ "${PATH_COUNT}" -eq 0 ]; then
+            echo "ERROR: No se documentó ningún endpoint en .paths." >> "${REPORT}"
+            exit 1
+          fi
+
+          if [ -n "${NON_API_PATHS}" ]; then
+            echo "ERROR: Se detectaron rutas fuera de /api/**: ${NON_API_PATHS}" >> "${REPORT}"
+            exit 1
+          fi
+
+          if grep -qiE '"passwordHash"|"AppUser"|"password"' QA/openapi/openapi-current.json; then
+            echo "ERROR: Se detectaron posibles campos sensibles en la especificación." >> "${REPORT}"
+            exit 1
+          fi
+
+          echo "Acotamiento a /api/**: OK" >> "${REPORT}"
+          echo "Revisión de campos sensibles: OK" >> "${REPORT}"
+          cat "${REPORT}"
+
+      - name: Comparar contrato OpenAPI con OASDiff
+        id: oasdiff_check
+        run: |
+          REPORT="QA/openapi/diff-report.md"
+          if [ "${{ steps.base_spec.outputs.found }}" != "true" ]; then
+            {
+              echo "# Reporte de comparación OpenAPI (OASDiff)"
+              echo ""
+              echo "**Estado:** FALLIDO — Falta especificación base."
+              echo ""
+              echo "La rama base \`origin/${{ steps.base_spec.outputs.base_ref }}\` no contiene \`QA/openapi/openapi.json\`."
+              echo "No se puede ejecutar una comparación válida ni simular éxito."
+            } > "${REPORT}"
+            cat "${REPORT}"
+            exit 1
+          fi
+
+          {
+            echo "# Reporte de comparación OpenAPI (OASDiff v${OASDIFF_VERSION})"
+            echo ""
+            echo "- **Base:** \`origin/${{ steps.base_spec.outputs.base_ref }}:QA/openapi/openapi.json\`"
+            echo "- **Candidata:** \`QA/openapi/openapi-current.json\`"
+            echo ""
+            echo "## Resumen de cambios (changelog)"
+            echo ""
+          } > "${REPORT}"
+
+          CHANGELOG_OUT=$(oasdiff changelog "$RUNNER_TEMP/openapi-base.json" QA/openapi/openapi-current.json --format markdown 2>&1 || true)
+          if [ -n "${CHANGELOG_OUT}" ]; then
+            echo "${CHANGELOG_OUT}" >> "${REPORT}"
+          else
+            echo "Sin cambios en el contrato OpenAPI." >> "${REPORT}"
+          fi
+
+          echo "" >> "${REPORT}"
+          echo "## Verificación de cambios incompatibles (breaking)" >> "${REPORT}"
+          echo "" >> "${REPORT}"
+
+          set +e
+          BREAKING_OUT=$(oasdiff breaking "$RUNNER_TEMP/openapi-base.json" QA/openapi/openapi-current.json --fail-on ERR --format text 2>&1)
+          BREAKING_EXIT=$?
+          set -e
+
+          if [ "${BREAKING_EXIT}" -eq 0 ]; then
+            echo "No se detectaron cambios incompatibles (nivel ERR)." >> "${REPORT}"
+          else
+            echo '```text' >> "${REPORT}"
+            echo "${BREAKING_OUT}" >> "${REPORT}"
+            echo '```' >> "${REPORT}"
+          fi
+
+          cat "${REPORT}"
+          exit "${BREAKING_EXIT}"
+
+      - name: Publicar evidencias OpenAPI y OASDiff como artefactos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-qa-reports
+          retention-days: 30
+          path: |
+            QA/openapi/openapi-current.json
+            QA/openapi/diff-report.md
+            QA/openapi/validation-report.txt
+          if-no-files-found: warn
+
+      - name: Fallar si las pruebas Maven fallaron
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "::error::Fallaron pruebas Maven (ver salida del paso 'Ejecutar pruebas existentes')."
+          exit 1

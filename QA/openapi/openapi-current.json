@@ -1,0 +1,150 @@
+{
+  "components": {
+    "schemas": {
+      "DatosGraficasMes": {
+        "properties": {
+          "etiquetaMes": {
+            "type": "string"
+          },
+          "gastoAcumuladoDiario": {
+            "items": {
+              "$ref": "#/components/schemas/ItemAcumuladoDia"
+            },
+            "type": "array"
+          },
+          "gastoPorCategoria": {
+            "items": {
+              "$ref": "#/components/schemas/ItemCategoriaGrafica"
+            },
+            "type": "array"
+          },
+          "ingresosVsGastosMensual": {
+            "items": {
+              "$ref": "#/components/schemas/ItemMesGrafica"
+            },
+            "type": "array"
+          },
+          "mes": {
+            "type": "string"
+          },
+          "presupuestoTotalMes": {
+            "type": "number"
+          },
+          "totalGastosMes": {
+            "type": "number"
+          },
+          "totalIngresosMes": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ItemAcumuladoDia": {
+        "properties": {
+          "acumulado": {
+            "type": "number"
+          },
+          "dia": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "gastoDia": {
+            "type": "number"
+          },
+          "presupuestoTotal": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ItemCategoriaGrafica": {
+        "properties": {
+          "categoria": {
+            "type": "string"
+          },
+          "monto": {
+            "type": "number"
+          },
+          "porcentaje": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ItemMesGrafica": {
+        "properties": {
+          "claveMes": {
+            "type": "string"
+          },
+          "etiqueta": {
+            "type": "string"
+          },
+          "gastos": {
+            "type": "number"
+          },
+          "ingresos": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Contrato OpenAPI para endpoints REST bajo /api/** de Diario Financiero.",
+    "title": "Diario Financiero API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/graficas": {
+      "get": {
+        "operationId": "obtenerDatosJson",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mes",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "meses",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatosGraficasMes"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "grafica-controller"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Servidor de la aplicación",
+      "url": "/"
+    }
+  ]
+}
