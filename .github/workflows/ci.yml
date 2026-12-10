@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Tests + ArchUnit + JaCoCo + CycloneDX (package) + SpotBugs/FSB (verify)
+      - run: mvn -B verify
+
+      # Jdeps (viene con el JDK)
+      - run: |
+          mkdir -p reporte
+          jdeps -verbose:class -summary target/classes > reporte/jdeps.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-ci
+          path: |
+            target/site/jacoco/
+            target/bom.*
+            target/spotbugsXml.xml
+            reporte/
