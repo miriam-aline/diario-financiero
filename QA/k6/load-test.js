@@ -13,6 +13,7 @@ import { iniciarSesion, obtenerBaseUrl, obtenerCredenciales } from './lib/auth.j
  *   k6 run -e QA_USER_PASSWORD="QaUser_ChangeMe123!" QA/k6/load-test.js
  */
 export const options = {
+    noCookiesReset: true,
     stages: [
         { duration: '15s', target: 5 },
         { duration: '30s', target: 10 },
