@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Genera un reporte HTML visual de auditoría del esquema PostgreSQL (tablas, columnas,
     restricciones, índices, permisos y flyway_schema_history) en QA/postgres/schema-audit.html.
@@ -174,7 +174,7 @@ SELECT json_build_object(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auditoría PostgreSQL Schema · Diario Financiero</title>
+    <title>Auditor&iacute;a PostgreSQL Schema &middot; Diario Financiero</title>
     <style>
         :root {
             --bg: #faf7fc; --surface: #ffffff; --border: #e9dff5;
@@ -205,7 +205,8 @@ SELECT json_build_object(
             padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(88, 28, 135, 0.05);
             overflow-x: auto;
         }
-        .card h2 { margin: 0 0 12px; font-size: 1.08rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .card h2 { margin: 0 0 12px; font-size: 1.08rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .card h2 .title-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .tab-btn {
             border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -233,7 +234,7 @@ SELECT json_build_object(
 <div class="wrap">
     <header class="hero">
         <div>
-            <h1>Auditoría PostgreSQL Schema · Diario Financiero</h1>
+            <h1>Auditor&iacute;a PostgreSQL Schema &middot; Diario Financiero</h1>
             <p id="meta-subtitulo">Cargando metadatos...</p>
         </div>
         <div id="badge-general"></div>
@@ -242,7 +243,7 @@ SELECT json_build_object(
     <section class="kpis" id="kpis"></section>
 
     <section class="card" id="hallazgos-card">
-        <h2>Hallazgos automáticos de diseño y consistencia</h2>
+        <h2>Hallazgos autom&aacute;ticos de dise&ntilde;o y consistencia</h2>
         <div id="hallazgos-body"></div>
     </section>
 
@@ -250,34 +251,34 @@ SELECT json_build_object(
         <button class="tab-btn active" data-tab="tablas">Tablas y Flyway</button>
         <button class="tab-btn" data-tab="columnas">Columnas</button>
         <button class="tab-btn" data-tab="restricciones">Restricciones (PK/FK/CHECK)</button>
-        <button class="tab-btn" data-tab="indices">Índices</button>
+        <button class="tab-btn" data-tab="indices">&Iacute;ndices</button>
         <button class="tab-btn" data-tab="permisos">Permisos</button>
     </div>
 
     <section class="card panel" data-panel="tablas">
-        <h2>Inventario de tablas en <code>public</code></h2>
-        <table id="tbl-tablas"><thead><tr><th>Tabla</th><th>Dueño</th><th>Filas aprox.</th></tr></thead><tbody></tbody></table>
-        <h2 style="margin-top:22px;">Historial Flyway (<code>flyway_schema_history</code>)</h2>
-        <table id="tbl-flyway"><thead><tr><th>Orden</th><th>Versión</th><th>Descripción</th><th>Script</th><th>Checksum CRC32</th><th>Duración</th><th>Estado</th></tr></thead><tbody></tbody></table>
+        <h2><span class="title-group">Inventario de tablas en <code>public</code></span></h2>
+        <table id="tbl-tablas"><thead><tr><th>Tabla</th><th>Due&ntilde;o</th><th>Filas aprox.</th></tr></thead><tbody></tbody></table>
+        <h2 style="margin-top:22px;"><span class="title-group">Historial Flyway (<code>flyway_schema_history</code>)</span></h2>
+        <table id="tbl-flyway"><thead><tr><th>Orden</th><th>Versi&oacute;n</th><th>Descripci&oacute;n</th><th>Script</th><th>Checksum CRC32</th><th>Duraci&oacute;n</th><th>Estado</th></tr></thead><tbody></tbody></table>
     </section>
 
     <section class="card panel hidden" data-panel="columnas">
-        <h2>Columnas y tipos <input class="search" id="filtro-col" type="search" placeholder="Filtrar por tabla o columna..."></h2>
+        <h2><span>Columnas y tipos</span> <input class="search" id="filtro-col" type="search" placeholder="Filtrar por tabla o columna..."></h2>
         <table id="tbl-columnas"><thead><tr><th>Tabla</th><th>#</th><th>Columna</th><th>Tipo</th><th>Anulable</th><th>Default</th></tr></thead><tbody></tbody></table>
     </section>
 
     <section class="card panel hidden" data-panel="restricciones">
-        <h2>Restricciones registradas <input class="search" id="filtro-res" type="search" placeholder="Filtrar por tabla, tipo o nombre..."></h2>
-        <table id="tbl-restricciones"><thead><tr><th>Tabla</th><th>Nombre</th><th>Tipo</th><th>Definición</th></tr></thead><tbody></tbody></table>
+        <h2><span>Restricciones registradas</span> <input class="search" id="filtro-res" type="search" placeholder="Filtrar por tabla, tipo o nombre..."></h2>
+        <table id="tbl-restricciones"><thead><tr><th>Tabla</th><th>Nombre</th><th>Tipo</th><th>Definici&oacute;n</th></tr></thead><tbody></tbody></table>
     </section>
 
     <section class="card panel hidden" data-panel="indices">
-        <h2>Índices en <code>public</code></h2>
-        <table id="tbl-indices"><thead><tr><th>Tabla</th><th>Índice</th><th>Definición</th></tr></thead><tbody></tbody></table>
+        <h2><span class="title-group">&Iacute;ndices en <code>public</code></span></h2>
+        <table id="tbl-indices"><thead><tr><th>Tabla</th><th>&Iacute;ndice</th><th>Definici&oacute;n</th></tr></thead><tbody></tbody></table>
     </section>
 
     <section class="card panel hidden" data-panel="permisos">
-        <h2>Permisos (<code>role_table_grants</code>)</h2>
+        <h2><span class="title-group">Permisos (<code>role_table_grants</code>)</span></h2>
         <table id="tbl-permisos"><thead><tr><th>Rol / Usuario</th><th>Tabla</th><th>Privilegio</th><th>Delegable</th></tr></thead><tbody></tbody></table>
     </section>
 
@@ -309,14 +310,14 @@ SELECT json_build_object(
     };
 
     document.getElementById('meta-subtitulo').textContent =
-        `BD: ${data.baseDatos} · Usuario: ${data.usuario} · Generado: ${data.fechaGeneracion} · ${(data.motor || '').split(',')[0]}`;
+        `BD: ${data.baseDatos} \u00b7 Usuario: ${data.usuario} \u00b7 Generado: ${data.fechaGeneracion} \u00b7 ${(data.motor || '').split(',')[0]}`;
 
     const flywayOk = data.flyway.length > 0 && data.flyway.every((f) => f.exito === true);
     document.getElementById('badge-general').appendChild(
         crearBadge(flywayOk ? 'FLYWAY CONSISTENTE' : 'REVISAR FLYWAY', flywayOk ? 'badge-ok' : 'badge-ko')
     );
 
-    // Detección automática de índices redundantes (misma tabla y misma firma de columnas)
+    // Deteccion automatica de indices redundantes (misma tabla y misma firma de columnas)
     const mapaIndices = new Map();
     for (const idx of data.indices) {
         const m = (idx.definicion || '').match(/\(([^)]+)\)\s*$/);
@@ -331,8 +332,8 @@ SELECT json_build_object(
         ['Tablas en public', data.tablas.length],
         ['Columnas totales', data.columnas.length],
         ['Restricciones (PK/FK/CHECK)', data.restricciones.length],
-        ['Índices totales', data.indices.length],
-        ['Índices redundantes', redundantes.length],
+        ['\u00cdndices totales', data.indices.length],
+        ['\u00cdndices redundantes', redundantes.length],
         ['Migraciones Flyway', `${data.flyway.filter((f) => f.exito).length} / ${data.flyway.length}`]
     ];
     const kpisEl = document.getElementById('kpis');
@@ -361,11 +362,11 @@ SELECT json_build_object(
     agregarHallazgo(flywayOk ? 'PASS' : 'FAIL', flywayOk ? 'badge-ok' : 'badge-ko',
         `Migraciones Flyway verificadas: ${data.flyway.length} aplicadas.`);
     if (redundantes.length === 0) {
-        agregarHallazgo('PASS', 'badge-ok', 'Sin índices B-tree duplicados sobre las mismas columnas.');
+        agregarHallazgo('PASS', 'badge-ok', 'Sin \u00edndices B-tree duplicados sobre las mismas columnas.');
     } else {
         for (const [clave, nombres] of redundantes) {
             agregarHallazgo('AVISO', 'badge-warn',
-                `Índices redundantes en (${clave}): ${nombres.join(' y ')}.`);
+                `\u00cdndices redundantes en (${clave}): ${nombres.join(' y ')}.`);
         }
     }
     hallazgosEl.appendChild(lista);
