@@ -42,6 +42,8 @@ QA_AUDITOR_PASSWORD="QaAudit_ChangeMe123!" \
 **Windows PowerShell:**
 
 ```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:SPRING_PROFILES_ACTIVE = "qa"
 $env:QA_ADMIN_PASSWORD = "QaAdmin_ChangeMe123!"
 $env:QA_USER_PASSWORD = "QaUser_ChangeMe123!"
@@ -63,6 +65,8 @@ QA_USER_PASSWORD="QaUser_ChangeMe123!" \
 **Windows PowerShell:**
 
 ```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:QA_USER_PASSWORD = "QaUser_ChangeMe123!"
 .\mvnw.cmd -Pgatling test-compile gatling:test
 ```
@@ -82,18 +86,37 @@ QA_USER_PASSWORD="QaUser_ChangeMe123!" \
 **Windows PowerShell:**
 
 ```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:QA_USER_PASSWORD = "QaUser_ChangeMe123!"
 .\mvnw.cmd -Pgatling test-compile gatling:test `
   "-Dgatling.simulationClass=com.diariofinanciero.gatling.DiarioLoadSimulation"
 ```
 
-### Paso 3: Abrir el reporte visual de auditoría
+### Paso 3: Abrir y archivar el reporte visual de auditoría
 
 Al finalizar, Gatling imprime la ruta exacta del reporte HTML, por ejemplo:
 
 `target/gatling/diarioloadsimulation-<timestamp>/index.html`
 
-Ábrelo directamente en tu navegador para inspeccionar percentiles (`p50`, `p75`, `p95`, `p99`), distribución de tiempos de respuesta, peticiones por segundo y errores por cada endpoint.
+Para abrir el último reporte generado automáticamente y opcionalmente copiarlo como entregable a `QA/gatling/reporte/`:
+
+**macOS (`zsh`):**
+
+```zsh
+open "$(ls -dt target/gatling/*/index.html | head -n 1)"
+```
+
+**Windows PowerShell:**
+
+```powershell
+$ultimo = Get-ChildItem target\gatling -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+Start-Process "$($ultimo.FullName)\index.html"
+
+# Opcional: copiar carpeta autocontenida como entregable fuera de target/
+New-Item -ItemType Directory -Force QA\gatling\reporte | Out-Null
+Copy-Item "$($ultimo.FullName)\*" QA\gatling\reporte\ -Recurse -Force
+```
 
 ---
 
@@ -106,3 +129,15 @@ Al finalizar, Gatling imprime la ruta exacta del reporte HTML, por ejemplo:
 | **Integración con proyecto Java** | Binario CLI externo (`brew`/`winget`), sin Maven | Nativo en Maven (`-Pgatling`) y Java 21 |
 | **Velocidad en CI (GitHub Actions)** | Muy rápida y liviana (~MB en runner, sin JVM extra) | Más pesada en compilación/dependencias JVM |
 | **Recomendación de uso conjunto** | **k6** para validación ágil y automatización continua en CI | **Gatling** cuando necesites generar **evidencia gráfica auditable** en HTML |
+
+---
+
+## 5. Cómo leer e interpretar el reporte en auditoría
+
+- **`OK` vs `KO` (`% KO`):** `OK` son peticiones exitosas dentro del contrato esperado (incluyendo `403` esperado en `GET /respaldo` para roles no `ADMIN`); `KO` indica errores reales o aserciones fallidas.
+- **`Cnt/s` (*Throughput*):** peticiones por segundo procesadas por el servidor.
+- **`50th pct` (`p50` / mediana) vs `Mean` (promedio):** `p50` representa la experiencia típica sin distorsión por valores extremos aislados.
+- **`95th pct` (`p95`) y `99th pct` (`p99`):** el `95 %` (o `99 %`) de las peticiones respondieron en ese tiempo o menos; es la métrica estándar para definir SLAs.
+- **`Std Dev`:** estabilidad de los tiempos (menor desviación = comportamiento más uniforme).
+- **Arranque en frío (*Cold Start*) vs En caliente (*Warm-up*):** la 1.ª petición tras arrancar (`GET /login`) suele tardar más por inicialización de Tomcat, Hibernate y compilación Thymeleaf (`spring.thymeleaf.cache: false` en desarrollo), estabilizándose desde la 2.ª corrida.
+- **Costo intencional de `BCrypt` en `POST /login`:** la autenticación es deliberadamente más lenta por seguridad contra fuerza bruta; por eso las pruebas de carga inician sesión **una vez por usuario virtual** y reutilizan la sesión (`JSESSIONID`).
