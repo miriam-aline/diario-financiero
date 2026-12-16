@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: diario-financiero-config
+  namespace: diario-financiero
+  labels:
+    app.kubernetes.io/name: diario-financiero
+data:
+  SERVER_ADDRESS: "0.0.0.0"
+  SERVER_PORT: "8080"
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "diario_financiero"
+  DIARIO_BACKUPS_DIR: "/var/backups/diario"
+  SPRING_CONFIG_IMPORT: "optional:configtree:/var/run/secrets/db/"
+  SPRINGDOC_API_DOCS_ENABLED: "false"
+  SPRINGDOC_SWAGGER_UI_ENABLED: "false"

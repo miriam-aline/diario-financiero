@@ -1,5 +1,6 @@
 server:
-  address: 127.0.0.1
+  # Local por defecto en 127.0.0.1; en contenedores/Kubernetes usar SERVER_ADDRESS=0.0.0.0
+  address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8080}
   max-http-request-header-size: 64KB
   error:
