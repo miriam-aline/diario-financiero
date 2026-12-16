@@ -15,7 +15,7 @@
    - Complementa la regla `spring.jpa.hibernate.ddl-auto: validate` de [`application.yml`](../../src/main/resources/application.yml) en las pruebas JPA/Spring Boot.
 2. **Perfil Maven opcional `-Pflyway` ([`pom.xml`](../../pom.xml)):**
    - Inactivo por defecto para no afectar compilación normal ni el SBOM CycloneDX.
-   - Configura `org.flywaydb:flyway-maven-plugin` (`12.11.0`, misma versión que gestiona Spring Boot `4.2.0`) con el driver H2 (`2.5.252`) apuntando por defecto a `./data/diario-financiero;IFEXISTS=TRUE`.
+   - Configura `org.flywaydb:flyway-maven-plugin` (`12.11.0`, misma versión que gestiona Spring Boot `4.2.0`) con soporte para **PostgreSQL** (por defecto `jdbc:postgresql://127.0.0.1:5432/diario_financiero`, usuario `diario_app`) y **H2** (sobrescribiendo `-Dflyway.url=...`).
 3. **Configuración SQLFluff ([`.sqlfluff`](../../.sqlfluff)):**
    - Configura reglas base de estilo SQL (`dialect = ansi`, `indent_unit = space`, `tab_space_size = 4`, palabras clave en mayúsculas) compatibles con las migraciones H2 del proyecto.
 
@@ -49,10 +49,10 @@ Start-Process target\flyway-review\index.html
 
 ---
 
-### B. Auditar estado e integridad contra la base de datos local (`-Pflyway`)
+### B. Auditar estado e integridad contra la base de datos (`-Pflyway`)
 
 > [!IMPORTANT]
-> Si vas a inspeccionar el archivo real `./data/diario-financiero.mv.db`, detén primero la aplicación para evitar bloqueo de archivo H2 (o pasa `-Dflyway.url="jdbc:h2:mem:flyway_cli_check;DB_CLOSE_DELAY=-1"` para probar en memoria).
+> Por defecto `-Pflyway` apunta a **PostgreSQL** (`jdbc:postgresql://127.0.0.1:5432/diario_financiero`, usuario `diario_app`, pasando `-Dflyway.password=...`). Si usas el perfil `h2` y vas a inspeccionar `./data/diario-financiero.mv.db`, detén primero la aplicación para evitar bloqueo de archivo H2 y pasa `-Dflyway.url="jdbc:h2:file:./data/diario-financiero;IFEXISTS=TRUE" -Dflyway.user=diario -Dflyway.password=""`.
 
 **macOS / Linux (`zsh` / `bash`):**
 

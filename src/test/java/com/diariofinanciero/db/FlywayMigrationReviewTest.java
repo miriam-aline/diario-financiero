@@ -112,6 +112,26 @@ class FlywayMigrationReviewTest {
         generarReportes(info, reglas, resultadoMigracion, resultadoValidacion);
     }
 
+    @Test
+    @DisplayName("Migraciones V1..V6 son compatibles en modo PostgreSQL (H2 MODE=PostgreSQL)")
+    void flywayCompatibleConModoPostgreSql() throws IOException {
+        int totalArchivos = listarMigraciones().size();
+
+        Flyway flywayPg = Flyway.configure()
+                .dataSource(
+                        "jdbc:h2:mem:flyway_pg_compat;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
+                        "sa",
+                        ""
+                )
+                .locations("classpath:db/migration")
+                .validateOnMigrate(true)
+                .load();
+
+        MigrateResult resultado = flywayPg.migrate();
+        assertEquals(totalArchivos, resultado.migrationsExecuted);
+        assertTrue(flywayPg.validateWithResult().validationSuccessful);
+    }
+
     private List<ReglaRevision> evaluarReglas(List<Path> archivos, ValidateResult validacion) throws IOException {
         boolean nombresOk = true;
         boolean sqlSeguro = true;

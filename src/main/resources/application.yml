@@ -17,11 +17,11 @@ spring:
       max-request-size: 5MB
 
   datasource:
-    # Ruta configurable por variable de entorno DIARIO_DB_PATH (sin secretos en código)
-    url: jdbc:h2:file:${DIARIO_DB_PATH:./data/diario-financiero};AUTO_SERVER=TRUE
-    driver-class-name: org.h2.Driver
-    username: ${DIARIO_DB_USER:diario}
-    password: ${DIARIO_DB_PASSWORD:}
+    # Motor principal: PostgreSQL (configurable vía POSTGRES_HOST / POSTGRES_PORT / POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD)
+    # Sin fijar driver-class-name para que las pruebas y CI con jdbc:h2:mem:* auto-detecten H2 sin fricción.
+    url: jdbc:postgresql://${POSTGRES_HOST:127.0.0.1}:${POSTGRES_PORT:5432}/${POSTGRES_DB:diario_financiero}
+    username: ${POSTGRES_USER:diario_app}
+    password: ${POSTGRES_PASSWORD:}
 
   h2:
     console:

@@ -2,7 +2,7 @@
 
 Aplicación web personal y local para registrar gastos e ingresos en pesos mexicanos (MXN), controlar presupuestos, dar seguimiento a tarjetas de crédito, importar movimientos bancarios en CSV, programar recurrentes/MSI y escribir notas diarias sobre decisiones de dinero.
 
-Corre únicamente en `127.0.0.1` (localhost), para un solo usuario y con persistencia en un archivo local H2 que permanece en tu equipo.
+Corre únicamente en `127.0.0.1` (localhost), con persistencia en **PostgreSQL** como motor principal (mediante Flyway) y **H2** en memoria para pruebas automatizadas o mediante el perfil opcional `h2` (`SPRING_PROFILES_ACTIVE=h2`).
 
 > **Propósito de pruebas:** Además de ser una aplicación funcional, este proyecto también fue creado para practicar y ejecutar **pruebas unitarias y análisis de cobertura** usando inicialmente `mvn test` (JUnit 5) y **JaCoCo**.
 
@@ -17,7 +17,7 @@ Corre únicamente en `127.0.0.1` (localhost), para un solo usuario y con persist
 5. **Tarjetas de crédito (`/tarjetas`)**: registro de tarjetas con día de corte y día de pago, gasto por ciclo de facturación, estimado a pagar en el próximo corte y avisos de pago cercano (5 días antes).
 6. **Importación CSV bancaria (`/importacion`)**: formato configurable (columnas, separador y formato de fecha), vista previa antes de confirmar, detección de duplicados por hash SHA-256 con ocurrencia (permite dos compras reales iguales el mismo día y evita duplicar re-importaciones), `ReglaCategoria` automática y pantalla de revisión para movimientos en «Sin categoría».
 7. **Recurrentes y Meses Sin Intereses (`/recurrentes`)**: generación automática con `@Scheduled` (respetando días 29, 30 y 31 en meses cortos y años bisiestos) y compras a MSI con reparto exacto de centavos para que las mensualidades sumen exactamente el total.
-8. **Exportación y respaldos (`/respaldo`)**: exportación de movimientos a CSV (UTF-8 con BOM y protección contra fórmulas) y respaldo consistente en caliente de la base de datos H2 (`.zip` con fecha y hora).
+8. **Exportación y respaldos (`/respaldo`)**: exportación de movimientos a CSV (UTF-8 con BOM y protección contra fórmulas) y respaldo consistente en caliente en formato `.zip` cuando se ejecuta con el perfil `h2`.
 
 ---
 

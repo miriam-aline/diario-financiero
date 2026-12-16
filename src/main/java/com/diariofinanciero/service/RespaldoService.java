@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -57,6 +58,11 @@ public class RespaldoService {
         Path destino = resolverDentroDeDirectorio(nombreArchivo);
 
         jdbcTemplate.execute((Connection conn) -> {
+            DatabaseMetaData meta = conn.getMetaData();
+            if (meta != null && !"H2".equalsIgnoreCase(meta.getDatabaseProductName())) {
+                throw new IllegalStateException(
+                        "Los respaldos ZIP en caliente solo están disponibles cuando la aplicación usa H2.");
+            }
             try (PreparedStatement ps = conn.prepareStatement("BACKUP TO ?")) {
                 ps.setString(1, destino.toString());
                 ps.execute();

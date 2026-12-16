@@ -68,6 +68,19 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- PostgreSQL driver + soporte Flyway opcional (activado con SPRING_PROFILES_ACTIVE=postgres) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <version>${flyway-review.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- CSV handling -->
         <dependency>
             <groupId>org.apache.commons</groupId>
@@ -262,7 +275,7 @@
             </build>
         </profile>
 
-        <!-- Perfil opcional para inspeccionar y validar migraciones Flyway contra BD local -->
+        <!-- Perfil opcional para inspeccionar y validar migraciones Flyway (por defecto contra PostgreSQL) -->
         <profile>
             <id>flyway</id>
             <build>
@@ -272,8 +285,8 @@
                         <artifactId>flyway-maven-plugin</artifactId>
                         <version>${flyway-review.version}</version>
                         <configuration>
-                            <url>jdbc:h2:file:${project.basedir}/data/diario-financiero;IFEXISTS=TRUE</url>
-                            <user>diario</user>
+                            <url>jdbc:postgresql://127.0.0.1:5432/diario_financiero</url>
+                            <user>diario_app</user>
                             <password></password>
                             <locations>
                                 <location>filesystem:${project.basedir}/src/main/resources/db/migration</location>
@@ -285,6 +298,16 @@
                                 <groupId>com.h2database</groupId>
                                 <artifactId>h2</artifactId>
                                 <version>2.5.252</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>org.postgresql</groupId>
+                                <artifactId>postgresql</artifactId>
+                                <version>${postgresql.version}</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>org.flywaydb</groupId>
+                                <artifactId>flyway-database-postgresql</artifactId>
+                                <version>${flyway-review.version}</version>
                             </dependency>
                         </dependencies>
                     </plugin>
