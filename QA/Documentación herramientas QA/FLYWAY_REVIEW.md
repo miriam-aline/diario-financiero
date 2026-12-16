@@ -30,7 +30,8 @@
 **macOS / Linux:**
 
 ```zsh
-./mvnw test -Dtest=FlywayMigrationReviewTest
+./mvnw test -Dtest=FlywayMigrationReviewTest -o
+open target/flyway-review/index.html
 ```
 
 **Windows PowerShell:**
@@ -38,13 +39,13 @@
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
-.\mvnw.cmd test -Dtest=FlywayMigrationReviewTest
+.\mvnw.cmd test -Dtest=FlywayMigrationReviewTest -o
 
 # Abrir el reporte HTML visual generado
 Start-Process target\flyway-review\index.html
 ```
 
-*(También se ejecuta automáticamente dentro de `./mvnw test` / `./mvnw.cmd test`, y en macOS puedes abrirlo con `open target/flyway-review/index.html`. Si quieres archivarlo fuera de `target/`, cópialo a `QA/flyway/`.)*
+*(También se ejecuta automáticamente dentro de `./mvnw test` / `./mvnw.cmd test`. La primera vez sin caché Maven, omite `-o`.)*
 
 ---
 
@@ -57,10 +58,10 @@ Start-Process target\flyway-review\index.html
 
 ```zsh
 # Ver historial y estado (Applied / Pending / Missing) contra BD local
-./mvnw -Pflyway flyway:info
+./mvnw -Pflyway -o flyway:info
 
 # Validar checksums CRC32 entre scripts locales y flyway_schema_history
-./mvnw -Pflyway flyway:validate
+./mvnw -Pflyway -o flyway:validate
 ```
 
 **Windows PowerShell:**
@@ -70,10 +71,10 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 # Ver historial y estado
-.\mvnw.cmd -Pflyway flyway:info
+.\mvnw.cmd -Pflyway -o flyway:info
 
 # Validar checksums CRC32
-.\mvnw.cmd -Pflyway flyway:validate
+.\mvnw.cmd -Pflyway -o flyway:validate
 ```
 
 ---
@@ -97,3 +98,48 @@ sqlfluff lint src/main/resources/db/migration
 2. **Crea siempre un archivo nuevo** con el siguiente número consecutivo (`V7__descripcion_corta.sql`).
 3. **Usa tipos monetarios exactos** (`DECIMAL(19, 2)`, nunca `FLOAT`/`DOUBLE`) y restricciones `CONSTRAINT ck_...` / `fk_...` explícitas como en [`V1__esquema_inicial.sql`](../../src/main/resources/db/migration/V1__esquema_inicial.sql).
 4. **No metas credenciales ni usuarios reales en `db/migration/`** (para cuentas de prueba usa el perfil `qa` en [`QaSeedConfig.java`](../../src/main/java/com/diariofinanciero/config/QaSeedConfig.java)).
+
+---
+
+## 4. Archivar entregables en `QA/flyway/` y solución de errores comunes
+
+### Guardar paquete completo de evidencias en `QA/flyway/`
+
+**Windows PowerShell** (con la app detenida para consultar `./data/diario-financiero.mv.db`):
+
+```powershell
+New-Item -ItemType Directory -Force QA\flyway | Out-Null
+
+# 1) Reporte HTML + Markdown + XML JUnit
+.\mvnw.cmd test -Dtest=FlywayMigrationReviewTest -o
+Copy-Item target\flyway-review\index.html QA\flyway\flyway-review.html -Force
+Copy-Item target\flyway-review\flyway-review.md QA\flyway\flyway-review.md -Force
+Copy-Item target\surefire-reports\TEST-com.diariofinanciero.db.FlywayMigrationReviewTest.xml QA\flyway\ -Force
+
+# 2) Evidencia CLI contra la base de datos local real
+@(
+  "=== FLYWAY INFO ==="
+  .\mvnw.cmd -Pflyway -o flyway:info
+  ""
+  "=== FLYWAY VALIDATE ==="
+  .\mvnw.cmd -Pflyway -o flyway:validate
+) | Out-File -Encoding utf8 QA\flyway\flyway-review.txt
+```
+
+**macOS / Linux:**
+
+```zsh
+mkdir -p QA/flyway
+./mvnw test -Dtest=FlywayMigrationReviewTest -o
+cp target/flyway-review/index.html QA/flyway/flyway-review.html
+cp target/flyway-review/flyway-review.md QA/flyway/flyway-review.md
+cp target/surefire-reports/TEST-com.diariofinanciero.db.FlywayMigrationReviewTest.xml QA/flyway/
+```
+
+### Errores frecuentes y cómo resolverlos
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `SQL State: 90020` / *The file is locked: data/diario-financiero.mv.db* | La app (`spring-boot:run`) sigue ejecutándose en otra terminal y mantiene bloqueada la BD H2. | Detén la app con `Ctrl + C` antes de usar `-Pflyway`, o ejecuta `FlywayMigrationReviewTest` (corre en memoria sin tocar `.mv.db`). |
+| `The JAVA_HOME environment variable is not defined correctly` (Windows) | La ventana actual de PowerShell no tiene `JAVA_HOME` exportado. | Ejecuta `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"` y `$env:Path = "$env:JAVA_HOME\bin;$env:Path"`. |
+| `[WARNING] ... flyway-community-db-support / MavenFeed: HTTP Status: 401` | Repositorios declarados internamente en el POM del plugin Flyway al consultar metadatos online. | Es inofensivo; tras la primera ejecución puedes pasar `-o` (`offline`) para omitir esas consultas. |
