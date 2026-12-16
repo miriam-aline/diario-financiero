@@ -42,7 +42,10 @@ En [`src/main/resources/application.yml`](../../src/main/resources/application.y
 
 - [`QA/k8s/requirements.txt`](../k8s/requirements.txt): fija las versiones `yamllint==1.38.0` y `checkov==3.4.15`.
 - [`QA/k8s/.yamllint.yml`](../k8s/.yamllint.yml): reglas de formato/sintaxis YAML para los manifiestos de Kubernetes (`new-lines: type: platform` para aceptar LF en macOS/Linux y CRLF en Windows).
+- [`QA/k8s/generar-reporte-k8s.py`](../k8s/generar-reporte-k8s.py): script Python multiplataforma (macOS/Linux/Windows) que ejecuta `yamllint` + `checkov` y genera ambos entregables de auditoría.
+- Reporte visual HTML autocontenido (con KPIs, buscador y filtros): [`QA/k8s/reports/k8s-audit.html`](../k8s/reports/k8s-audit.html).
 - Reporte JUnit XML exportable para CI/entregables: [`QA/k8s/reports/checkov-junit.xml`](../k8s/reports/checkov-junit.xml).
+- Workflow automatizado en GitHub Actions (PR + ejecución manual): [`.github/workflows/k8s-audit.yml`](../../.github/workflows/k8s-audit.yml), que sube el artefacto `k8s-audit-report` por **30 días**.
 
 ---
 
@@ -57,11 +60,13 @@ En [`src/main/resources/application.yml`](../../src/main/resources/application.y
 python3 -m venv .venv
 .venv/bin/pip install -r QA/k8s/requirements.txt
 
-# 2. Validar sintaxis y estilo YAML
-.venv/bin/yamllint -c QA/k8s/.yamllint.yml k8s/
+# 2. Auditoría completa en un solo comando (yamllint + Checkov + HTML visual + JUnit XML)
+.venv/bin/python QA/k8s/generar-reporte-k8s.py
+open QA/k8s/reports/k8s-audit.html
 
-# 3. Auditar seguridad Kubernetes con Checkov (consola + JUnit XML)
-.venv/bin/checkov -d k8s --framework kubernetes --skip-download --compact --output cli --output junitxml --output-file-path console,QA/k8s/reports/checkov-junit.xml
+# Alternativa manual paso a paso:
+.venv/bin/python -m yamllint -c QA/k8s/.yamllint.yml k8s/
+.venv/bin/python -m checkov.main -d k8s --framework kubernetes --skip-download --compact --output cli --output junitxml --output-file-path console,QA/k8s/reports/checkov-junit.xml
 ```
 
 ### Windows PowerShell
@@ -73,10 +78,12 @@ python3 -m venv .venv
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r QA\k8s\requirements.txt
 
-# 2. Validar sintaxis y estilo YAML
-.\.venv\Scripts\python.exe -m yamllint -c QA\k8s\.yamllint.yml k8s\
+# 2. Auditoría completa en un solo comando (yamllint + Checkov + HTML visual + JUnit XML)
+.\.venv\Scripts\python.exe QA\k8s\generar-reporte-k8s.py
+Start-Process QA\k8s\reports\k8s-audit.html
 
-# 3. Auditar seguridad Kubernetes con Checkov (consola + JUnit XML)
+# Alternativa manual paso a paso:
+.\.venv\Scripts\python.exe -m yamllint -c QA\k8s\.yamllint.yml k8s\
 .\.venv\Scripts\python.exe -m checkov.main -d k8s --framework kubernetes --skip-download --compact --output cli --output junitxml --output-file-path console,QA\k8s\reports\checkov-junit.xml
 ```
 

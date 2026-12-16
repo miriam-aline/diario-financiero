@@ -2,15 +2,15 @@
 <testsuites disabled="0" errors="0" failures="0" tests="91" time="0.0">
 	<testsuite disabled="0" errors="0" failures="0" name="kubernetes scan" skipped="1" tests="91" time="0">
 		<properties>
-			<property name="directory" value="['k8s']"/>
+			<property name="directory" value="['/Users/roatech/Documents/diario-financiero/k8s']"/>
 			<property name="add_check" value="False"/>
 			<property name="list" value="False"/>
-			<property name="output" value="['cli', 'junitxml']"/>
-			<property name="output_file_path" value="console,QA/k8s/reports/checkov-junit.xml"/>
+			<property name="output" value="['json', 'junitxml']"/>
+			<property name="output_file_path" value="console,/Users/roatech/Documents/diario-financiero/QA/k8s/reports/checkov-junit.xml"/>
 			<property name="output_bc_ids" value="False"/>
 			<property name="include_all_checkov_policies" value="True"/>
-			<property name="quiet" value="False"/>
-			<property name="compact" value="True"/>
+			<property name="quiet" value="True"/>
+			<property name="compact" value="False"/>
 			<property name="framework" value="['kubernetes']"/>
 			<property name="skip_framework" value="[]"/>
 			<property name="run_all_external_checks" value="False"/>
@@ -37,97 +37,97 @@
 			<property name="secrets_history_timeout" value="12h"/>
 			<property name="custom_tool_name" value="Checkov"/>
 		</properties>
-		<testcase name="[NONE][CKV_K8S_37] Minimize the admission of containers with capabilities assigned" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_80] Ensure that the admission control plugin AlwaysPullImages is set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_113] Ensure that the --bind-address argument is set to 127.0.0.1" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_34] Ensure that Tiller (Helm v2) is not deployed" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_31] Ensure that the seccomp profile is set to docker/default or runtime/default" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_8] Liveness Probe Should be Configured" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_33] Ensure the Kubernetes dashboard is not deployed" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_104] Ensure that encryption providers are appropriately configured" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_12] Memory requests should be set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_77] Ensure that the --authorization-mode argument includes RBAC" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_82] Ensure that the admission control plugin ServiceAccount is set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_74] Ensure that the --authorization-mode argument is not set to AlwaysAllow" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_20] Containers should not run with allowPrivilegeEscalation" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_26] Do not specify hostPort unless absolutely necessary" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_97] Ensure that the --service-account-key-file argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_114] Ensure that the --profiling argument is set to false" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_108] Ensure that the --use-service-account-credentials argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_146] Ensure that the --hostname-override argument is not set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_112] Ensure that the RotateKubeletServerCertificate argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_15] Image Pull Policy should be Always" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_148] Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_27] Do not expose the docker daemon socket to containers" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_89] Ensure that the --secure-port argument is not set to 0" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_13] Memory limits should be set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_70] Ensure that the --token-auth-file argument is not set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_68] Ensure that the --anonymous-auth argument is set to false" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_151] Ensure that the Kubelet only makes use of Strong Cryptographic Ciphers" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_141] Ensure that the --read-only-port argument is set to 0" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_119] Ensure that the --peer-cert-file and --peer-key-file arguments are set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_106] Ensure that the --terminated-pod-gc-threshold argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_143] Ensure that the --streaming-connection-idle-timeout argument is not set to 0" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_40] Containers should run as a high UID to avoid host conflict" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_10] CPU requests should be set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_79] Ensure that the admission control plugin AlwaysAdmit is not set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_39] Do not use the CAP_SYS_ADMIN linux capability" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_115] Ensure that the --bind-address argument is set to 127.0.0.1" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_16] Container should not be privileged" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_88] Ensure that the --insecure-port argument is set to 0" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_111] Ensure that the --root-ca-file argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_19] Containers should not share the host network namespace" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_84] Ensure that the admission control plugin PodSecurityPolicy is set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_116] Ensure that the --cert-file and --key-file arguments are set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_91] Ensure that the --audit-log-path argument is set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_22] Use read-only filesystem for containers where possible" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_95] Ensure that the --request-timeout argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_93] Ensure that the --audit-log-maxbackup argument is set to 10 or as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_9] Readiness Probe Should be Configured" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_145] Ensure that the --make-iptables-util-chains argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_110] Ensure that the --service-account-private-key-file argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_105] Ensure that the API Server only makes use of Strong Cryptographic Ciphers" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_144] Ensure that the --protect-kernel-defaults argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_69] Ensure that the --basic-auth-file argument is not set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_100] Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_159] Limit the use of git-sync to prevent code injection" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_72] Ensure that the --kubelet-client-certificate and --kubelet-client-key arguments are set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_35] Prefer using secrets as files over secrets as environment variables" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_75] Ensure that the --authorization-mode argument includes Node" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_17] Containers should not share the host process ID namespace" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_18] Containers should not share the host IPC namespace" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_138] Ensure that the --anonymous-auth argument is set to false" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_28] Minimize the admission of containers with the NET_RAW capability" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_117] Ensure that the --client-cert-auth argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_25] Minimize the admission of containers with added capability" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_81] Ensure that the admission control plugin SecurityContextDeny is set if PodSecurityPolicy is not used" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_102] Ensure that the --etcd-cafile argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_73] Ensure that the --kubelet-certificate-authority argument is set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_86] Ensure that the --insecure-bind-address argument is not set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_85] Ensure that the admission control plugin NodeRestriction is set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_99] Ensure that the --etcd-certfile and --etcd-keyfile arguments are set as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_29] Apply security context to your pods and containers" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_30] Apply security context to your containers" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_90] Ensure that the --profiling argument is set to false" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_92] Ensure that the --audit-log-maxage argument is set to 30 or as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_71] Ensure that the --kubelet-https argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_147] Ensure that the --event-qps argument is set to 0 or a level which ensures appropriate event capture" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_14] Image Tag should be fixed - not latest or blank" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_94] Ensure that the --audit-log-maxsize argument is set to 100 or as appropriate" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_107] Ensure that the --profiling argument is set to false" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_38] Ensure that Service Account Tokens are only mounted where necessary" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_21] The default namespace should not be used" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_23] Minimize the admission of root containers" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_139] Ensure that the --authorization-mode argument is not set to AlwaysAllow" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_11] CPU limits should be set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_149] Ensure that the --rotate-certificates argument is not set to false" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_118] Ensure that the --auto-tls argument is not set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_83] Ensure that the admission control plugin NamespaceLifecycle is set" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_96] Ensure that the --service-account-lookup argument is set to true" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_21] The default namespace should not be used" classname="/k8s/service.yaml.Service.diario-financiero.diario-financiero" file="/k8s/service.yaml"/>
-		<testcase name="[NONE][CKV_K8S_21] The default namespace should not be used" classname="/k8s/configmap.yaml.ConfigMap.diario-financiero.diario-financiero-config" file="/k8s/configmap.yaml"/>
-		<testcase name="[NONE][CKV2_K8S_6] Minimize the admission of pods which lack an associated NetworkPolicy" classname="/k8s/deployment.yaml.Pod.diario-financiero.diario-financiero.app.kubernetes.io/name-diario-financiero.app.kubernetes.io/version-0.1.0" file="/k8s/deployment.yaml"/>
-		<testcase name="[NONE][CKV_K8S_43] Image should use digest" classname="/k8s/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/k8s/deployment.yaml">
+		<testcase name="[NONE][CKV_K8S_37] Minimize the admission of containers with capabilities assigned" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_80] Ensure that the admission control plugin AlwaysPullImages is set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_113] Ensure that the --bind-address argument is set to 127.0.0.1" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_34] Ensure that Tiller (Helm v2) is not deployed" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_31] Ensure that the seccomp profile is set to docker/default or runtime/default" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_8] Liveness Probe Should be Configured" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_33] Ensure the Kubernetes dashboard is not deployed" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_104] Ensure that encryption providers are appropriately configured" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_12] Memory requests should be set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_77] Ensure that the --authorization-mode argument includes RBAC" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_82] Ensure that the admission control plugin ServiceAccount is set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_74] Ensure that the --authorization-mode argument is not set to AlwaysAllow" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_20] Containers should not run with allowPrivilegeEscalation" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_26] Do not specify hostPort unless absolutely necessary" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_97] Ensure that the --service-account-key-file argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_114] Ensure that the --profiling argument is set to false" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_108] Ensure that the --use-service-account-credentials argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_146] Ensure that the --hostname-override argument is not set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_112] Ensure that the RotateKubeletServerCertificate argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_15] Image Pull Policy should be Always" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_148] Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_27] Do not expose the docker daemon socket to containers" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_89] Ensure that the --secure-port argument is not set to 0" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_13] Memory limits should be set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_70] Ensure that the --token-auth-file argument is not set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_68] Ensure that the --anonymous-auth argument is set to false" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_151] Ensure that the Kubelet only makes use of Strong Cryptographic Ciphers" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_141] Ensure that the --read-only-port argument is set to 0" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_119] Ensure that the --peer-cert-file and --peer-key-file arguments are set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_106] Ensure that the --terminated-pod-gc-threshold argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_143] Ensure that the --streaming-connection-idle-timeout argument is not set to 0" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_40] Containers should run as a high UID to avoid host conflict" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_10] CPU requests should be set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_79] Ensure that the admission control plugin AlwaysAdmit is not set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_39] Do not use the CAP_SYS_ADMIN linux capability" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_115] Ensure that the --bind-address argument is set to 127.0.0.1" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_16] Container should not be privileged" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_88] Ensure that the --insecure-port argument is set to 0" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_111] Ensure that the --root-ca-file argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_19] Containers should not share the host network namespace" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_84] Ensure that the admission control plugin PodSecurityPolicy is set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_116] Ensure that the --cert-file and --key-file arguments are set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_91] Ensure that the --audit-log-path argument is set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_22] Use read-only filesystem for containers where possible" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_95] Ensure that the --request-timeout argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_93] Ensure that the --audit-log-maxbackup argument is set to 10 or as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_9] Readiness Probe Should be Configured" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_145] Ensure that the --make-iptables-util-chains argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_110] Ensure that the --service-account-private-key-file argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_105] Ensure that the API Server only makes use of Strong Cryptographic Ciphers" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_144] Ensure that the --protect-kernel-defaults argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_69] Ensure that the --basic-auth-file argument is not set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_100] Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_159] Limit the use of git-sync to prevent code injection" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_72] Ensure that the --kubelet-client-certificate and --kubelet-client-key arguments are set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_35] Prefer using secrets as files over secrets as environment variables" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_75] Ensure that the --authorization-mode argument includes Node" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_17] Containers should not share the host process ID namespace" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_18] Containers should not share the host IPC namespace" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_138] Ensure that the --anonymous-auth argument is set to false" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_28] Minimize the admission of containers with the NET_RAW capability" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_117] Ensure that the --client-cert-auth argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_25] Minimize the admission of containers with added capability" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_81] Ensure that the admission control plugin SecurityContextDeny is set if PodSecurityPolicy is not used" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_102] Ensure that the --etcd-cafile argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_73] Ensure that the --kubelet-certificate-authority argument is set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_86] Ensure that the --insecure-bind-address argument is not set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_85] Ensure that the admission control plugin NodeRestriction is set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_99] Ensure that the --etcd-certfile and --etcd-keyfile arguments are set as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_29] Apply security context to your pods and containers" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_30] Apply security context to your containers" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_90] Ensure that the --profiling argument is set to false" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_92] Ensure that the --audit-log-maxage argument is set to 30 or as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_71] Ensure that the --kubelet-https argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_147] Ensure that the --event-qps argument is set to 0 or a level which ensures appropriate event capture" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_14] Image Tag should be fixed - not latest or blank" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_94] Ensure that the --audit-log-maxsize argument is set to 100 or as appropriate" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_107] Ensure that the --profiling argument is set to false" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_38] Ensure that Service Account Tokens are only mounted where necessary" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_21] The default namespace should not be used" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_23] Minimize the admission of root containers" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_139] Ensure that the --authorization-mode argument is not set to AlwaysAllow" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_11] CPU limits should be set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_149] Ensure that the --rotate-certificates argument is not set to false" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_118] Ensure that the --auto-tls argument is not set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_83] Ensure that the admission control plugin NamespaceLifecycle is set" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_96] Ensure that the --service-account-lookup argument is set to true" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_21] The default namespace should not be used" classname="/service.yaml.Service.diario-financiero.diario-financiero" file="/service.yaml"/>
+		<testcase name="[NONE][CKV_K8S_21] The default namespace should not be used" classname="/configmap.yaml.ConfigMap.diario-financiero.diario-financiero-config" file="/configmap.yaml"/>
+		<testcase name="[NONE][CKV2_K8S_6] Minimize the admission of pods which lack an associated NetworkPolicy" classname="/deployment.yaml.Pod.diario-financiero.diario-financiero.app.kubernetes.io/name-diario-financiero.app.kubernetes.io/version-0.1.0" file="/deployment.yaml"/>
+		<testcase name="[NONE][CKV_K8S_43] Image should use digest" classname="/deployment.yaml.Deployment.diario-financiero.diario-financiero" file="/deployment.yaml">
 			<skipped type="skipped" message="Imagen de referencia local; fijar digest sha256 al publicar en el registry"/>
 		</testcase>
 	</testsuite>
