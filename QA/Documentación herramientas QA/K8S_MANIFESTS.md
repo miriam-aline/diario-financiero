@@ -41,7 +41,7 @@ En [`src/main/resources/application.yml`](../../src/main/resources/application.y
 ## 3. Herramientas QA en [`QA/k8s/`](../k8s/)
 
 - [`QA/k8s/requirements.txt`](../k8s/requirements.txt): fija las versiones `yamllint==1.38.0` y `checkov==3.4.15`.
-- [`QA/k8s/.yamllint.yml`](../k8s/.yamllint.yml): reglas de formato/sintaxis YAML para los manifiestos de Kubernetes.
+- [`QA/k8s/.yamllint.yml`](../k8s/.yamllint.yml): reglas de formato/sintaxis YAML para los manifiestos de Kubernetes (`new-lines: type: platform` para aceptar LF en macOS/Linux y CRLF en Windows).
 - Reporte JUnit XML exportable para CI/entregables: [`QA/k8s/reports/checkov-junit.xml`](../k8s/reports/checkov-junit.xml).
 
 ---
@@ -66,16 +66,18 @@ python3 -m venv .venv
 
 ### Windows PowerShell
 
+> En Windows, `checkov` suele instalarse como script/launcher (`checkov.cmd`) en lugar de `checkov.exe`, por eso se invoca mediante `.\.venv\Scripts\python.exe -m ...`, que funciona igual sin errores de ruta.
+
 ```powershell
 # 1. Crear entorno virtual Python (solo la primera vez; requiere Python 3.10+)
 python -m venv .venv
-.\.venv\Scripts\pip.exe install -r QA\k8s\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r QA\k8s\requirements.txt
 
 # 2. Validar sintaxis y estilo YAML
-.\.venv\Scripts\yamllint.exe -c QA\k8s\.yamllint.yml k8s\
+.\.venv\Scripts\python.exe -m yamllint -c QA\k8s\.yamllint.yml k8s\
 
 # 3. Auditar seguridad Kubernetes con Checkov (consola + JUnit XML)
-.\.venv\Scripts\checkov.exe -d k8s --framework kubernetes --skip-download --compact --output cli --output junitxml --output-file-path console,QA\k8s\reports\checkov-junit.xml
+.\.venv\Scripts\python.exe -m checkov.main -d k8s --framework kubernetes --skip-download --compact --output cli --output junitxml --output-file-path console,QA\k8s\reports\checkov-junit.xml
 ```
 
 ---
