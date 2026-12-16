@@ -24,6 +24,9 @@
         <commons-csv.version>1.14.1</commons-csv.version>
         <archunit.version>1.4.1</archunit.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <gatling.version>3.16.0</gatling.version>
+        <gatling-maven-plugin.version>4.22.4</gatling-maven-plugin.version>
+        <build-helper-maven-plugin.version>3.6.2</build-helper-maven-plugin.version>
     </properties>
 
     <dependencies>
@@ -212,4 +215,50 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- Perfil opcional para pruebas de rendimiento con Gatling (no altera compilación, tests ni SBOM por defecto) -->
+    <profiles>
+        <profile>
+            <id>gatling</id>
+            <dependencies>
+                <dependency>
+                    <groupId>io.gatling.highcharts</groupId>
+                    <artifactId>gatling-charts-highcharts</artifactId>
+                    <version>${gatling.version}</version>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>${build-helper-maven-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>agregar-fuentes-gatling</id>
+                                <phase>generate-test-sources</phase>
+                                <goals>
+                                    <goal>add-test-source</goal>
+                                </goals>
+                                <configuration>
+                                    <sources>
+                                        <source>${project.basedir}/src/gatling/java</source>
+                                    </sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>io.gatling</groupId>
+                        <artifactId>gatling-maven-plugin</artifactId>
+                        <version>${gatling-maven-plugin.version}</version>
+                        <configuration>
+                            <simulationClass>com.diariofinanciero.gatling.DiarioSmokeSimulation</simulationClass>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
