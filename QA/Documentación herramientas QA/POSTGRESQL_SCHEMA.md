@@ -185,3 +185,17 @@ También puedes validar checksums desde Maven contra PostgreSQL ejecutando:
   "-Dflyway.user=diario_app" `
   "-Dflyway.password=DiarioPg_ChangeMe123!"
 ```
+
+---
+
+## 7. Generar entregable HTML visual (`QA/postgres/schema-audit.html`)
+
+El repositorio incluye [`QA/postgres/generar-reporte-schema.ps1`](../postgres/generar-reporte-schema.ps1), que consulta los catálogos reales de PostgreSQL (`pg_tables`, `information_schema.columns`, `pg_constraint`, `pg_indexes`, `role_table_grants` y `flyway_schema_history`) y genera un reporte HTML interactivo (tarjetas KPI, detección automática de índices redundantes, pestañas y filtros):
+
+```powershell
+$env:POSTGRES_PASSWORD = "DiarioPg_ChangeMe123!"
+.\QA\postgres\generar-reporte-schema.ps1
+Start-Process QA\postgres\schema-audit.html
+```
+
+*(Si no defines `$env:POSTGRES_PASSWORD`, el script te pedirá la contraseña de `diario_app` de forma oculta y la limpiará al terminar.)*
