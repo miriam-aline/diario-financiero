@@ -9,7 +9,9 @@
 1. **Validación automática en cada `mvn test` / CI ([`FlywayMigrationReviewTest.java`](../../src/test/java/com/diariofinanciero/db/FlywayMigrationReviewTest.java)):**
    - **Convención y secuencia:** exige formato `V<numero>__<snake_case>.sql` sin huecos ni duplicados (`1..N`).
    - **Revisión estática de seguridad SQL:** bloquea operaciones destructivas sin guardia (`DROP TABLE`, `DROP DATABASE`, `TRUNCATE TABLE`, `DELETE FROM` sin `WHERE`) y prohíbe sembrar usuarios con contraseña dentro de migraciones (`INSERT INTO app_users`).
-   - **Ejecución limpia + checksums:** levanta una BD H2 en memoria desde cero, aplica todas las migraciones y verifica `flyway.validateWithResult()` (`MigrationState.SUCCESS` en todas).
+   - **Ejecución limpia + checksums + entregables visuales:** levanta una BD H2 en memoria desde cero, aplica todas las migraciones, verifica `flyway.validateWithResult()` (`MigrationState.SUCCESS` en todas) y genera automáticamente dos reportes listos para auditoría:
+     - **HTML visual autocontenido:** `target/flyway-review/index.html` (tarjetas KPI, controles de auditoría, tabla de `V1`–`V6` con checksums CRC32 y duración).
+     - **Markdown resumido:** `target/flyway-review/flyway-review.md`.
    - Complementa la regla `spring.jpa.hibernate.ddl-auto: validate` de [`application.yml`](../../src/main/resources/application.yml) en las pruebas JPA/Spring Boot.
 2. **Perfil Maven opcional `-Pflyway` ([`pom.xml`](../../pom.xml)):**
    - Inactivo por defecto para no afectar compilación normal ni el SBOM CycloneDX.
@@ -17,7 +19,7 @@
 3. **Configuración SQLFluff ([`.sqlfluff`](../../.sqlfluff)):**
    - Configura reglas base de estilo SQL (`dialect = ansi`, `indent_unit = space`, `tab_space_size = 4`, palabras clave en mayúsculas) compatibles con las migraciones H2 del proyecto.
 
-> **Nota sobre Redgate `flyway check -code`:** el comando oficial `flyway check -code` de Redgate requiere licencia **Flyway Enterprise**. En este proyecto se cubre la revisión de código SQL de forma gratuita mediante `FlywayMigrationReviewTest` + `SQLFluff`, y la integridad/checksums con **Flyway Community**.
+> **Nota sobre Redgate `flyway check -code` / `-report`:** los comandos oficiales `flyway check -code` y `flyway check -report` (HTML de Redgate) requieren licencia **Flyway Enterprise**. En este proyecto se cubren gratis la revisión SQL estática y el reporte HTML visual mediante `FlywayMigrationReviewTest` + `SQLFluff`, y la integridad/checksums con **Flyway Community**.
 
 ---
 
@@ -37,9 +39,12 @@
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 .\mvnw.cmd test -Dtest=FlywayMigrationReviewTest
+
+# Abrir el reporte HTML visual generado
+Start-Process target\flyway-review\index.html
 ```
 
-*(También se ejecuta automáticamente dentro de `./mvnw test` / `./mvnw.cmd test`.)*
+*(También se ejecuta automáticamente dentro de `./mvnw test` / `./mvnw.cmd test`, y en macOS puedes abrirlo con `open target/flyway-review/index.html`. Si quieres archivarlo fuera de `target/`, cópialo a `QA/flyway/`.)*
 
 ---
 
