@@ -18,6 +18,7 @@ export const options = {
     vus: 1,
     iterations: 1,
     thresholds: {
+        http_req_duration: ['p(95)<800'],
         http_req_failed: ['rate==0'],
         'http_req_duration{tipo:vista}': ['p(95)<800'],
         'http_req_duration{tipo:api}': ['p(95)<400'],
