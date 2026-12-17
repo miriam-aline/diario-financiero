@@ -1,13 +1,18 @@
 package com.diariofinanciero.web;
 
 import com.diariofinanciero.domain.EstadoPresupuesto;
+import com.diariofinanciero.domain.Periodo;
 import com.diariofinanciero.service.BalancePeriodo;
 import com.diariofinanciero.service.CompraMSIService;
+import com.diariofinanciero.service.CompromisoPeriodo;
 import com.diariofinanciero.service.DiarioService;
 import com.diariofinanciero.service.ImportacionCsvService;
 import com.diariofinanciero.service.MovimientoService;
+import com.diariofinanciero.service.OrigenCompromiso;
+import com.diariofinanciero.service.PlanPagosService;
 import com.diariofinanciero.service.PresupuestoService;
 import com.diariofinanciero.service.ResumenCategoriaPresupuesto;
+import com.diariofinanciero.service.ResumenPlanPeriodo;
 import com.diariofinanciero.service.ResumenPresupuestosMes;
 import com.diariofinanciero.service.TarjetaService;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +54,8 @@ class InicioControllerTest {
     private CompraMSIService compraMSIService;
     @Mock
     private ImportacionCsvService importacionCsvService;
+    @Mock
+    private PlanPagosService planPagosService;
 
     @InjectMocks
     private InicioController controller;
@@ -79,6 +87,27 @@ class InicioControllerTest {
                 new BigDecimal("60.0"), 60, EstadoPresupuesto.NORMAL, List.of(conPresupuesto, sinPresupuesto)
         );
 
+        CompromisoPeriodo proximoPago = new CompromisoPeriodo(
+                OrigenCompromiso.PAGO_PROGRAMADO, 1L, "Luz CFE", LocalDate.now(),
+                new BigDecimal("650.00"), "Débito", 1L, null, null, false, false, false
+        );
+        ResumenPlanPeriodo resumenPlan = new ResumenPlanPeriodo(
+                Periodo.quincenaActual(LocalDate.now()),
+                new BigDecimal("8000.00"),
+                new BigDecimal("8000.00"),
+                "Total fijado por ti para este periodo",
+                new BigDecimal("5000.00"),
+                new BigDecimal("1200.00"),
+                new BigDecimal("650.00"),
+                new BigDecimal("1850.00"),
+                new BigDecimal("6150.00"),
+                23,
+                1,
+                List.of(proximoPago),
+                List.of(),
+                BigDecimal.ZERO
+        );
+
         when(movimientoService.listar(any())).thenReturn(List.of());
         when(movimientoService.calcularBalance(List.of())).thenReturn(balance);
         when(presupuestoService.obtenerResumenMensual(mes)).thenReturn(resumenPres);
@@ -89,6 +118,7 @@ class InicioControllerTest {
         when(compraMSIService.listarTodas()).thenReturn(List.of());
         when(compraMSIService.calcularCompromisoMensualActual(List.of())).thenReturn(new BigDecimal("450.00"));
         when(importacionCsvService.listarPendientesRevision()).thenReturn(List.of());
+        when(planPagosService.obtenerResumen(any(), any())).thenReturn(resumenPlan);
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -97,6 +127,8 @@ class InicioControllerTest {
                 .andExpect(model().attribute("balanceMes", balance))
                 .andExpect(model().attribute("presupuestosDestacados", List.of(conPresupuesto)))
                 .andExpect(model().attribute("compromisoMsi", new BigDecimal("450.00")))
-                .andExpect(model().attribute("pendientesSinCategoria", 0));
+                .andExpect(model().attribute("pendientesSinCategoria", 0))
+                .andExpect(model().attribute("planQuincena", resumenPlan))
+                .andExpect(model().attribute("proximosPagosQuincena", List.of(proximoPago)));
     }
 }

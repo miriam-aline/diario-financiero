@@ -10,6 +10,8 @@
         <header th:replace="~{fragments/layout :: mobilebar('Movimientos')}"></header>
 
         <main class="main-content">
+            <nav th:replace="~{fragments/layout :: hubMovimientos}"></nav>
+
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Movimientos</h1>
@@ -197,7 +199,11 @@
                         </thead>
                         <tbody>
                         <tr th:each="mov : ${movimientos}">
-                            <td class="nowrap text-muted" data-label="Fecha" th:text="${#temporals.format(mov.fecha, 'dd/MM/yyyy')}"></td>
+                            <td class="nowrap text-muted" data-label="Fecha">
+                                <span th:text="${#temporals.format(mov.fecha, 'dd/MM/yyyy')}"></span>
+                                <div class="metric-sub" th:if="${mov.esCargoTarjetaDiferido()}"
+                                     th:text="${'Se paga: ' + #temporals.format(mov.fechaPagoEfectiva, 'dd/MM/yyyy')}"></div>
+                            </td>
                             <td class="mov-desc" data-label="Descripción" th:text="${mov.descripcion}"></td>
                             <td data-label="Categoría"><span class="tag" th:text="${mov.categoria.nombre}"></span></td>
                             <td data-label="Cuenta" th:text="${mov.cuenta.nombre}"></td>

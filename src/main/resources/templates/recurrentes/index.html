@@ -10,6 +10,8 @@
         <header th:replace="~{fragments/layout :: mobilebar('Recurrentes y MSI')}"></header>
 
         <main class="main-content">
+            <nav th:replace="~{fragments/layout :: hubPagos}"></nav>
+
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Recurrentes y Meses Sin Intereses</h1>
@@ -240,9 +242,12 @@
                                 <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
                             </div>
                             <div class="field">
-                                <label for="msi-total">Monto total (MXN)</label>
-                                <input id="msi-total" type="number" step="0.01" min="0.01" placeholder="Ej. 1000.00" th:field="*{montoTotal}" required>
-                                <span class="field-error" th:if="${#fields.hasErrors('montoTotal')}" th:errors="*{montoTotal}"></span>
+                                <label for="msi-mensualidad">Pago mensual (MXN)</label>
+                                <input id="msi-mensualidad" type="number" step="0.01" min="0.01" placeholder="Ej. 500.00"
+                                       class="js-msi-mensualidad" data-msi-plazo-input="msi-plazo" data-msi-total-hint="msi-total-hint"
+                                       th:field="*{montoMensualidad}" required>
+                                <span id="msi-total-hint" class="field-hint">Lo que te cobran cada mes.</span>
+                                <span class="field-error" th:if="${#fields.hasErrors('montoMensualidad')}" th:errors="*{montoMensualidad}"></span>
                             </div>
                             <div class="field">
                                 <label for="msi-plazo">Mensualidades totales</label>
@@ -331,7 +336,7 @@
                                         class="btn-action-edit js-msi-edit-trigger"
                                         th:attr="data-action=@{/recurrentes/msi/{id}/editar(id=${compra.id})},
                                                  data-descripcion=${compra.descripcion},
-                                                 data-monto-total=${compra.montoTotal},
+                                                 data-monto-mensualidad=${compra.calcularPlanMensualidades()[compra.numeroMensualidades - 1].monto},
                                                  data-numero-mensualidades=${compra.numeroMensualidades},
                                                  data-mensualidades-pagadas=${compra.mensualidadesPagadas},
                                                  data-fecha-ultimo-pago=${#temporals.format(compra.fechaUltimoPago, 'yyyy-MM-dd')},
@@ -435,8 +440,10 @@
                         <input id="edit-msi-desc" type="text" name="descripcion" maxlength="255" required>
                     </div>
                     <div class="field">
-                        <label for="edit-msi-total">Monto total (MXN)</label>
-                        <input id="edit-msi-total" type="number" name="montoTotal" step="0.01" min="0.01" required>
+                        <label for="edit-msi-mensualidad">Pago mensual (MXN)</label>
+                        <input id="edit-msi-mensualidad" type="number" name="montoMensualidad" step="0.01" min="0.01"
+                               class="js-msi-mensualidad" data-msi-plazo-input="edit-msi-plazo" data-msi-total-hint="edit-msi-total-hint" required>
+                        <span id="edit-msi-total-hint" class="field-hint">Lo que te cobran cada mes.</span>
                     </div>
                     <div class="field">
                         <label for="edit-msi-plazo">Mensualidades totales</label>

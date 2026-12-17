@@ -12,6 +12,7 @@
         <main id="graficas-app"
               class="main-content"
               th:attr="data-mes=${mesSeleccionado}, data-meses=${mesesVentana}">
+            <nav th:replace="~{fragments/layout :: hubAnalisis}"></nav>
 
             <div class="page-header">
                 <div>

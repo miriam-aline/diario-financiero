@@ -2616,6 +2616,170 @@ h3 {
     margin-top: auto;
 }
 
+/* ===== SUB-NAVEGACIÓN AGRUPADA (HUB TABS) Y MENÚ DESPLEGABLE ===== */
+.hub-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+    align-self: flex-start;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.hub-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.48rem 0.95rem;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color 0.15s var(--ease),
+        color 0.15s var(--ease);
+}
+
+.hub-tab:hover {
+    background-color: var(--primary-soft);
+    color: var(--primary-hover);
+}
+
+.hub-tab.active {
+    background: var(--grad-brand);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(147, 51, 234, 0.24);
+}
+
+.hub-tab.active .tab-count {
+    background-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.sidebar-more {
+    border-top: 1px solid rgba(233, 213, 255, 0.12);
+    padding-top: 0.55rem;
+}
+
+.sidebar-more-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.38rem 0.72rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--sidebar-muted);
+    cursor: pointer;
+    border-radius: 9px;
+    user-select: none;
+}
+
+.sidebar-more-summary::-webkit-details-marker {
+    display: none;
+}
+
+.sidebar-more-summary::after {
+    content: '▾';
+    font-size: 0.78rem;
+    transition: transform 0.16s var(--ease);
+}
+
+.sidebar-more[open] .sidebar-more-summary::after {
+    transform: rotate(180deg);
+}
+
+.sidebar-more-summary:hover {
+    color: #ffffff;
+    background-color: var(--sidebar-hover);
+}
+
+.sidebar-more-links {
+    margin-top: 0.25rem;
+}
+
+@media (min-width: 921px) {
+    .app-shell.sidebar-collapsed .sidebar-more-summary {
+        display: none;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-more .sidebar-more-links {
+        display: flex;
+    }
+}
+
+/* ===== MI PLAN Y PRÓXIMOS PAGOS ===== */
+.plan-free-card {
+    border-color: #d8b4fe;
+    background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+}
+
+.plan-total-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+}
+
+.plan-total-field {
+    flex: 1 1 260px;
+    max-width: 360px;
+}
+
+.plan-total-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+
+.plan-progress-wrap {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.plan-home-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.plan-home-stat {
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+}
+
+.plan-home-stat span {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.plan-home-stat strong {
+    font-size: 1.02rem;
+    font-weight: 800;
+}
+
+@media (max-width: 640px) {
+    .plan-home-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* ===== PANTALLAS DE AUTENTICACIÓN ===== */
 body.auth-page {
     min-height: 100vh;
