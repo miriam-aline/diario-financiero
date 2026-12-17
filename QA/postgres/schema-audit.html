@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auditor&iacute;a PostgreSQL Schema &middot; Diario Financiero</title>
+    <style>
+        :root {
+            --bg: #faf7fc; --surface: #ffffff; --border: #e9dff5;
+            --text: #221333; --muted: #6b5882; --brand: #7e22ce;
+            --ok-bg: #d1fae5; --ok-fg: #065f46;
+            --warn-bg: #fef3c7; --warn-fg: #92400e;
+            --ko-bg: #ffe4e6; --ko-fg: #9f1239;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 28px 18px; background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        }
+        .wrap { max-width: 1180px; margin: 0 auto; }
+        .hero {
+            background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 100%);
+            color: #ffffff; border-radius: 18px; padding: 24px 28px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .hero h1 { margin: 0 0 6px; font-size: 1.5rem; }
+        .hero p { margin: 0; opacity: 0.9; font-size: 0.92rem; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+        .kpi-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+        .kpi-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: var(--brand); }
+        .card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(88, 28, 135, 0.05);
+            overflow-x: auto;
+        }
+        .card h2 { margin: 0 0 12px; font-size: 1.08rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .card h2 .title-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .tab-btn {
+            border: 1px solid var(--border); background: var(--surface); color: var(--text);
+            padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+        }
+        .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+        .panel.hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+        tr:last-child td { border-bottom: none; }
+        code { background: #f4eefc; padding: 2px 6px; border-radius: 6px; font-size: 0.84em; word-break: break-word; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+        .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+        .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+        .badge-ko { background: var(--ko-bg); color: var(--ko-fg); }
+        .search {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px;
+            font-size: 0.88rem; min-width: 240px; margin-bottom: 10px;
+        }
+        .foot { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header class="hero">
+        <div>
+            <h1>Auditor&iacute;a PostgreSQL Schema &middot; Diario Financiero</h1>
+            <p id="meta-subtitulo">Cargando metadatos...</p>
+        </div>
+        <div id="badge-general"></div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="card" id="hallazgos-card">
+        <h2>Hallazgos autom&aacute;ticos de dise&ntilde;o y consistencia</h2>
+        <div id="hallazgos-body"></div>
+    </section>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="tablas">Tablas y Flyway</button>
+        <button class="tab-btn" data-tab="columnas">Columnas</button>
+        <button class="tab-btn" data-tab="restricciones">Restricciones (PK/FK/CHECK)</button>
+        <button class="tab-btn" data-tab="indices">&Iacute;ndices</button>
+        <button class="tab-btn" data-tab="permisos">Permisos</button>
+    </div>
+
+    <section class="card panel" data-panel="tablas">
+        <h2><span class="title-group">Inventario de tablas en <code>public</code></span></h2>
+        <table id="tbl-tablas"><thead><tr><th>Tabla</th><th>Due&ntilde;o</th><th>Filas aprox.</th></tr></thead><tbody></tbody></table>
+        <h2 style="margin-top:22px;"><span class="title-group">Historial Flyway (<code>flyway_schema_history</code>)</span></h2>
+        <table id="tbl-flyway"><thead><tr><th>Orden</th><th>Versi&oacute;n</th><th>Descripci&oacute;n</th><th>Script</th><th>Checksum CRC32</th><th>Duraci&oacute;n</th><th>Estado</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="card panel hidden" data-panel="columnas">
+        <h2><span>Columnas y tipos</span> <input class="search" id="filtro-col" type="search" placeholder="Filtrar por tabla o columna..."></h2>
+        <table id="tbl-columnas"><thead><tr><th>Tabla</th><th>#</th><th>Columna</th><th>Tipo</th><th>Anulable</th><th>Default</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="card panel hidden" data-panel="restricciones">
+        <h2><span>Restricciones registradas</span> <input class="search" id="filtro-res" type="search" placeholder="Filtrar por tabla, tipo o nombre..."></h2>
+        <table id="tbl-restricciones"><thead><tr><th>Tabla</th><th>Nombre</th><th>Tipo</th><th>Definici&oacute;n</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="card panel hidden" data-panel="indices">
+        <h2><span class="title-group">&Iacute;ndices en <code>public</code></span></h2>
+        <table id="tbl-indices"><thead><tr><th>Tabla</th><th>&Iacute;ndice</th><th>Definici&oacute;n</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="card panel hidden" data-panel="permisos">
+        <h2><span class="title-group">Permisos (<code>role_table_grants</code>)</span></h2>
+        <table id="tbl-permisos"><thead><tr><th>Rol / Usuario</th><th>Tabla</th><th>Privilegio</th><th>Delegable</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <p class="foot">Generado con QA/postgres/generar-reporte-schema.ps1 desde metadatos reales de PostgreSQL</p>
+</div>
+
+<script id="pg-audit-data" type="application/json">{"motor" : "PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit", "baseDatos" : "diario_financiero", "usuario" : "diario_app", "fechaGeneracion" : "2026-12-16 16:20:30", "tablas" : [{"nombre":"app_users","dueno":"diario_app","filas_est":-1}, {"nombre":"categoria","dueno":"diario_app","filas_est":-1}, {"nombre":"compra_msi","dueno":"diario_app","filas_est":-1}, {"nombre":"cuenta","dueno":"diario_app","filas_est":-1}, {"nombre":"entrada_diario","dueno":"diario_app","filas_est":-1}, {"nombre":"flyway_schema_history","dueno":"diario_app","filas_est":-1}, {"nombre":"movimiento","dueno":"diario_app","filas_est":-1}, {"nombre":"recurrente","dueno":"diario_app","filas_est":-1}, {"nombre":"regla_categoria","dueno":"diario_app","filas_est":-1}], "columnas" : [{"tabla":"app_users","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"app_users","posicion":2,"columna":"email","tipo":"varchar(254)","anulable":"NO","valor_defecto":""}, {"tabla":"app_users","posicion":3,"columna":"password_hash","tipo":"varchar(100)","anulable":"NO","valor_defecto":""}, {"tabla":"app_users","posicion":4,"columna":"role","tipo":"varchar(20)","anulable":"NO","valor_defecto":"'USER'::character varying"}, {"tabla":"categoria","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"categoria","posicion":2,"columna":"nombre","tipo":"varchar(100)","anulable":"NO","valor_defecto":""}, {"tabla":"categoria","posicion":3,"columna":"presupuesto_mensual","tipo":"numeric(19,2)","anulable":"YES","valor_defecto":""}, {"tabla":"compra_msi","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"compra_msi","posicion":2,"columna":"descripcion","tipo":"varchar(255)","anulable":"NO","valor_defecto":""}, {"tabla":"compra_msi","posicion":3,"columna":"monto_total","tipo":"numeric(19,2)","anulable":"NO","valor_defecto":""}, {"tabla":"compra_msi","posicion":4,"columna":"numero_mensualidades","tipo":"int4","anulable":"NO","valor_defecto":""}, {"tabla":"compra_msi","posicion":5,"columna":"mensualidades_pagadas","tipo":"int4","anulable":"NO","valor_defecto":"0"}, {"tabla":"compra_msi","posicion":6,"columna":"cuenta_id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"compra_msi","posicion":7,"columna":"categoria_id","tipo":"int8","anulable":"YES","valor_defecto":""}, {"tabla":"compra_msi","posicion":8,"columna":"fecha_primer_cargo","tipo":"date","anulable":"NO","valor_defecto":""}, {"tabla":"cuenta","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"cuenta","posicion":2,"columna":"nombre","tipo":"varchar(100)","anulable":"NO","valor_defecto":""}, {"tabla":"cuenta","posicion":3,"columna":"tipo","tipo":"varchar(20)","anulable":"NO","valor_defecto":""}, {"tabla":"cuenta","posicion":4,"columna":"dia_corte","tipo":"int4","anulable":"YES","valor_defecto":""}, {"tabla":"cuenta","posicion":5,"columna":"dia_pago","tipo":"int4","anulable":"YES","valor_defecto":""}, {"tabla":"entrada_diario","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"entrada_diario","posicion":2,"columna":"fecha","tipo":"date","anulable":"NO","valor_defecto":""}, {"tabla":"entrada_diario","posicion":3,"columna":"nota","tipo":"varchar(4000)","anulable":"NO","valor_defecto":""}, {"tabla":"entrada_diario","posicion":4,"columna":"estado_de_animo","tipo":"int4","anulable":"YES","valor_defecto":""}, {"tabla":"entrada_diario","posicion":5,"columna":"etiquetas","tipo":"varchar(500)","anulable":"YES","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":1,"columna":"installed_rank","tipo":"int4","anulable":"NO","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":2,"columna":"version","tipo":"varchar(50)","anulable":"YES","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":3,"columna":"description","tipo":"varchar(200)","anulable":"NO","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":4,"columna":"type","tipo":"varchar(20)","anulable":"NO","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":5,"columna":"script","tipo":"varchar(1000)","anulable":"NO","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":6,"columna":"checksum","tipo":"int4","anulable":"YES","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":7,"columna":"installed_by","tipo":"varchar(100)","anulable":"NO","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":8,"columna":"installed_on","tipo":"timestamp","anulable":"NO","valor_defecto":"now()"}, {"tabla":"flyway_schema_history","posicion":9,"columna":"execution_time","tipo":"int4","anulable":"NO","valor_defecto":""}, {"tabla":"flyway_schema_history","posicion":10,"columna":"success","tipo":"bool","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":2,"columna":"fecha","tipo":"date","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":3,"columna":"monto","tipo":"numeric(19,2)","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":4,"columna":"tipo","tipo":"varchar(20)","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":5,"columna":"categoria_id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":6,"columna":"cuenta_id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":7,"columna":"descripcion","tipo":"varchar(255)","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":8,"columna":"origen","tipo":"varchar(20)","anulable":"NO","valor_defecto":""}, {"tabla":"movimiento","posicion":9,"columna":"hash_importacion","tipo":"varchar(64)","anulable":"YES","valor_defecto":""}, {"tabla":"recurrente","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":2,"columna":"descripcion","tipo":"varchar(255)","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":3,"columna":"monto","tipo":"numeric(19,2)","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":4,"columna":"tipo","tipo":"varchar(20)","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":5,"columna":"categoria_id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":6,"columna":"cuenta_id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":7,"columna":"periodicidad","tipo":"varchar(20)","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":8,"columna":"dia_referencia","tipo":"int4","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":9,"columna":"proximo_cobro","tipo":"date","anulable":"NO","valor_defecto":""}, {"tabla":"recurrente","posicion":10,"columna":"activo","tipo":"bool","anulable":"NO","valor_defecto":"true"}, {"tabla":"regla_categoria","posicion":1,"columna":"id","tipo":"int8","anulable":"NO","valor_defecto":""}, {"tabla":"regla_categoria","posicion":2,"columna":"texto_contiene","tipo":"varchar(120)","anulable":"NO","valor_defecto":""}, {"tabla":"regla_categoria","posicion":3,"columna":"categoria_id","tipo":"int8","anulable":"NO","valor_defecto":""}], "restricciones" : [{"tabla":"app_users","nombre":"app_users_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"app_users","nombre":"app_users_email_key","tipo":"UNIQUE","definicion":"UNIQUE (email)"}, {"tabla":"categoria","nombre":"ck_categoria_presupuesto_positivo","tipo":"CHECK","definicion":"CHECK (((presupuesto_mensual IS NULL) OR (presupuesto_mensual > (0)::numeric)))"}, {"tabla":"categoria","nombre":"categoria_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"categoria","nombre":"uk_categoria_nombre","tipo":"UNIQUE","definicion":"UNIQUE (nombre)"}, {"tabla":"compra_msi","nombre":"ck_msi_monto_positivo","tipo":"CHECK","definicion":"CHECK ((monto_total > (0)::numeric))"}, {"tabla":"compra_msi","nombre":"ck_msi_num_mensualidades","tipo":"CHECK","definicion":"CHECK ((numero_mensualidades >= 2))"}, {"tabla":"compra_msi","nombre":"ck_msi_pagadas_rango","tipo":"CHECK","definicion":"CHECK (((mensualidades_pagadas >= 0) AND (mensualidades_pagadas <= numero_mensualidades)))"}, {"tabla":"compra_msi","nombre":"fk_msi_categoria","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (categoria_id) REFERENCES categoria(id)"}, {"tabla":"compra_msi","nombre":"fk_msi_cuenta","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (cuenta_id) REFERENCES cuenta(id)"}, {"tabla":"compra_msi","nombre":"compra_msi_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"cuenta","nombre":"ck_cuenta_dia_corte","tipo":"CHECK","definicion":"CHECK (((dia_corte IS NULL) OR ((dia_corte >= 1) AND (dia_corte <= 31))))"}, {"tabla":"cuenta","nombre":"ck_cuenta_dia_pago","tipo":"CHECK","definicion":"CHECK (((dia_pago IS NULL) OR ((dia_pago >= 1) AND (dia_pago <= 31))))"}, {"tabla":"cuenta","nombre":"ck_cuenta_tipo","tipo":"CHECK","definicion":"CHECK (((tipo)::text = ANY ((ARRAY['EFECTIVO'::character varying, 'DEBITO'::character varying, 'CREDITO'::character varying])::text[])))"}, {"tabla":"cuenta","nombre":"cuenta_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"cuenta","nombre":"uk_cuenta_nombre","tipo":"UNIQUE","definicion":"UNIQUE (nombre)"}, {"tabla":"entrada_diario","nombre":"ck_entrada_diario_animo","tipo":"CHECK","definicion":"CHECK (((estado_de_animo IS NULL) OR ((estado_de_animo >= 1) AND (estado_de_animo <= 5))))"}, {"tabla":"entrada_diario","nombre":"entrada_diario_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"entrada_diario","nombre":"uk_entrada_diario_fecha","tipo":"UNIQUE","definicion":"UNIQUE (fecha)"}, {"tabla":"flyway_schema_history","nombre":"flyway_schema_history_pk","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (installed_rank)"}, {"tabla":"movimiento","nombre":"ck_movimiento_monto_positivo","tipo":"CHECK","definicion":"CHECK ((monto > (0)::numeric))"}, {"tabla":"movimiento","nombre":"ck_movimiento_origen","tipo":"CHECK","definicion":"CHECK (((origen)::text = ANY ((ARRAY['MANUAL'::character varying, 'IMPORTADO'::character varying])::text[])))"}, {"tabla":"movimiento","nombre":"ck_movimiento_tipo","tipo":"CHECK","definicion":"CHECK (((tipo)::text = ANY ((ARRAY['INGRESO'::character varying, 'GASTO'::character varying])::text[])))"}, {"tabla":"movimiento","nombre":"fk_movimiento_categoria","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (categoria_id) REFERENCES categoria(id)"}, {"tabla":"movimiento","nombre":"fk_movimiento_cuenta","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (cuenta_id) REFERENCES cuenta(id)"}, {"tabla":"movimiento","nombre":"movimiento_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"recurrente","nombre":"ck_recurrente_dia_ref","tipo":"CHECK","definicion":"CHECK (((dia_referencia >= 1) AND (dia_referencia <= 31)))"}, {"tabla":"recurrente","nombre":"ck_recurrente_monto_positivo","tipo":"CHECK","definicion":"CHECK ((monto > (0)::numeric))"}, {"tabla":"recurrente","nombre":"ck_recurrente_periodicidad","tipo":"CHECK","definicion":"CHECK (((periodicidad)::text = ANY ((ARRAY['QUINCENAL'::character varying, 'MENSUAL'::character varying, 'ANUAL'::character varying])::text[])))"}, {"tabla":"recurrente","nombre":"ck_recurrente_tipo","tipo":"CHECK","definicion":"CHECK (((tipo)::text = ANY ((ARRAY['INGRESO'::character varying, 'GASTO'::character varying])::text[])))"}, {"tabla":"recurrente","nombre":"fk_recurrente_categoria","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (categoria_id) REFERENCES categoria(id)"}, {"tabla":"recurrente","nombre":"fk_recurrente_cuenta","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (cuenta_id) REFERENCES cuenta(id)"}, {"tabla":"recurrente","nombre":"recurrente_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"regla_categoria","nombre":"fk_regla_categoria_categoria","tipo":"FOREIGN KEY","definicion":"FOREIGN KEY (categoria_id) REFERENCES categoria(id)"}, {"tabla":"regla_categoria","nombre":"regla_categoria_pkey","tipo":"PRIMARY KEY","definicion":"PRIMARY KEY (id)"}, {"tabla":"regla_categoria","nombre":"uk_regla_categoria_texto","tipo":"UNIQUE","definicion":"UNIQUE (texto_contiene)"}], "indices" : [{"tabla":"app_users","nombre":"app_users_email_key","definicion":"CREATE UNIQUE INDEX app_users_email_key ON public.app_users USING btree (email)"}, {"tabla":"app_users","nombre":"app_users_pkey","definicion":"CREATE UNIQUE INDEX app_users_pkey ON public.app_users USING btree (id)"}, {"tabla":"categoria","nombre":"categoria_pkey","definicion":"CREATE UNIQUE INDEX categoria_pkey ON public.categoria USING btree (id)"}, {"tabla":"categoria","nombre":"uk_categoria_nombre","definicion":"CREATE UNIQUE INDEX uk_categoria_nombre ON public.categoria USING btree (nombre)"}, {"tabla":"compra_msi","nombre":"compra_msi_pkey","definicion":"CREATE UNIQUE INDEX compra_msi_pkey ON public.compra_msi USING btree (id)"}, {"tabla":"compra_msi","nombre":"idx_msi_cuenta","definicion":"CREATE INDEX idx_msi_cuenta ON public.compra_msi USING btree (cuenta_id)"}, {"tabla":"cuenta","nombre":"cuenta_pkey","definicion":"CREATE UNIQUE INDEX cuenta_pkey ON public.cuenta USING btree (id)"}, {"tabla":"cuenta","nombre":"uk_cuenta_nombre","definicion":"CREATE UNIQUE INDEX uk_cuenta_nombre ON public.cuenta USING btree (nombre)"}, {"tabla":"entrada_diario","nombre":"entrada_diario_pkey","definicion":"CREATE UNIQUE INDEX entrada_diario_pkey ON public.entrada_diario USING btree (id)"}, {"tabla":"entrada_diario","nombre":"idx_entrada_diario_fecha","definicion":"CREATE INDEX idx_entrada_diario_fecha ON public.entrada_diario USING btree (fecha)"}, {"tabla":"entrada_diario","nombre":"uk_entrada_diario_fecha","definicion":"CREATE UNIQUE INDEX uk_entrada_diario_fecha ON public.entrada_diario USING btree (fecha)"}, {"tabla":"flyway_schema_history","nombre":"flyway_schema_history_pk","definicion":"CREATE UNIQUE INDEX flyway_schema_history_pk ON public.flyway_schema_history USING btree (installed_rank)"}, {"tabla":"flyway_schema_history","nombre":"flyway_schema_history_s_idx","definicion":"CREATE INDEX flyway_schema_history_s_idx ON public.flyway_schema_history USING btree (success)"}, {"tabla":"movimiento","nombre":"idx_movimiento_categoria","definicion":"CREATE INDEX idx_movimiento_categoria ON public.movimiento USING btree (categoria_id)"}, {"tabla":"movimiento","nombre":"idx_movimiento_cuenta","definicion":"CREATE INDEX idx_movimiento_cuenta ON public.movimiento USING btree (cuenta_id)"}, {"tabla":"movimiento","nombre":"idx_movimiento_fecha","definicion":"CREATE INDEX idx_movimiento_fecha ON public.movimiento USING btree (fecha)"}, {"tabla":"movimiento","nombre":"idx_movimiento_hash","definicion":"CREATE INDEX idx_movimiento_hash ON public.movimiento USING btree (hash_importacion)"}, {"tabla":"movimiento","nombre":"movimiento_pkey","definicion":"CREATE UNIQUE INDEX movimiento_pkey ON public.movimiento USING btree (id)"}, {"tabla":"movimiento","nombre":"uk_movimiento_hash_importacion","definicion":"CREATE UNIQUE INDEX uk_movimiento_hash_importacion ON public.movimiento USING btree (hash_importacion)"}, {"tabla":"recurrente","nombre":"idx_recurrente_proximo","definicion":"CREATE INDEX idx_recurrente_proximo ON public.recurrente USING btree (activo, proximo_cobro)"}, {"tabla":"recurrente","nombre":"recurrente_pkey","definicion":"CREATE UNIQUE INDEX recurrente_pkey ON public.recurrente USING btree (id)"}, {"tabla":"regla_categoria","nombre":"idx_regla_categoria_texto","definicion":"CREATE INDEX idx_regla_categoria_texto ON public.regla_categoria USING btree (texto_contiene)"}, {"tabla":"regla_categoria","nombre":"regla_categoria_pkey","definicion":"CREATE UNIQUE INDEX regla_categoria_pkey ON public.regla_categoria USING btree (id)"}, {"tabla":"regla_categoria","nombre":"uk_regla_categoria_texto","definicion":"CREATE UNIQUE INDEX uk_regla_categoria_texto ON public.regla_categoria USING btree (texto_contiene)"}], "permisos" : [{"rol":"diario_app","tabla":"app_users","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"app_users","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"app_users","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"app_users","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"app_users","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"app_users","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"app_users","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"categoria","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"compra_msi","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"cuenta","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"entrada_diario","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"flyway_schema_history","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"movimiento","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"recurrente","privilegio":"UPDATE","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"DELETE","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"INSERT","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"REFERENCES","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"SELECT","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"TRIGGER","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"TRUNCATE","delegable":"YES"}, {"rol":"diario_app","tabla":"regla_categoria","privilegio":"UPDATE","delegable":"YES"}], "flyway" : [{"orden":1,"version":"1","descripcion":"esquema inicial","script":"V1__esquema_inicial.sql","checksum":191394133,"duracion_ms":249,"exito":true,"fecha":"2026-12-16 15:53:23"}, {"orden":2,"version":"2","descripcion":"catalogo inicial","script":"V2__catalogo_inicial.sql","checksum":-715452367,"duracion_ms":81,"exito":true,"fecha":"2026-12-16 15:53:24"}, {"orden":3,"version":"3","descripcion":"entrada diario","script":"V3__entrada_diario.sql","checksum":-433735421,"duracion_ms":110,"exito":true,"fecha":"2026-12-16 15:53:24"}, {"orden":4,"version":"4","descripcion":"regla categoria","script":"V4__regla_categoria.sql","checksum":1122899233,"duracion_ms":140,"exito":true,"fecha":"2026-12-16 15:53:24"}, {"orden":5,"version":"5","descripcion":"recurrentes y msi","script":"V5__recurrentes_y_msi.sql","checksum":-2095255380,"duracion_ms":98,"exito":true,"fecha":"2026-12-16 15:53:24"}, {"orden":6,"version":"6","descripcion":"create app users","script":"V6__create_app_users.sql","checksum":-1275392260,"duracion_ms":25,"exito":true,"fecha":"2026-12-16 15:53:24"}]}</script>
+<script>
+(() => {
+    const data = JSON.parse(document.getElementById('pg-audit-data').textContent);
+
+    const crearCelda = (texto, esCode = false) => {
+        const td = document.createElement('td');
+        if (esCode) {
+            const code = document.createElement('code');
+            code.textContent = texto ?? '';
+            td.appendChild(code);
+        } else {
+            td.textContent = texto ?? '';
+        }
+        return td;
+    };
+
+    const crearBadge = (texto, clase) => {
+        const span = document.createElement('span');
+        span.className = 'badge ' + clase;
+        span.textContent = texto;
+        return span;
+    };
+
+    document.getElementById('meta-subtitulo').textContent =
+        `BD: ${data.baseDatos} \u00b7 Usuario: ${data.usuario} \u00b7 Generado: ${data.fechaGeneracion} \u00b7 ${(data.motor || '').split(',')[0]}`;
+
+    const flywayOk = data.flyway.length > 0 && data.flyway.every((f) => f.exito === true);
+    document.getElementById('badge-general').appendChild(
+        crearBadge(flywayOk ? 'FLYWAY CONSISTENTE' : 'REVISAR FLYWAY', flywayOk ? 'badge-ok' : 'badge-ko')
+    );
+
+    // Deteccion automatica de indices redundantes (misma tabla y misma firma de columnas)
+    const mapaIndices = new Map();
+    for (const idx of data.indices) {
+        const m = (idx.definicion || '').match(/\(([^)]+)\)\s*$/);
+        if (!m) { continue; }
+        const clave = `${idx.tabla}::${m[1].trim()}`;
+        if (!mapaIndices.has(clave)) { mapaIndices.set(clave, []); }
+        mapaIndices.get(clave).push(idx.nombre);
+    }
+    const redundantes = [...mapaIndices.entries()].filter(([, nombres]) => nombres.length > 1);
+
+    const kpis = [
+        ['Tablas en public', data.tablas.length],
+        ['Columnas totales', data.columnas.length],
+        ['Restricciones (PK/FK/CHECK)', data.restricciones.length],
+        ['\u00cdndices totales', data.indices.length],
+        ['\u00cdndices redundantes', redundantes.length],
+        ['Migraciones Flyway', `${data.flyway.filter((f) => f.exito).length} / ${data.flyway.length}`]
+    ];
+    const kpisEl = document.getElementById('kpis');
+    for (const [label, val] of kpis) {
+        const div = document.createElement('div');
+        div.className = 'kpi';
+        const l = document.createElement('div');
+        l.className = 'kpi-label';
+        l.textContent = label;
+        const v = document.createElement('div');
+        v.className = 'kpi-val';
+        v.textContent = String(val);
+        div.append(l, v);
+        kpisEl.appendChild(div);
+    }
+
+    const hallazgosEl = document.getElementById('hallazgos-body');
+    const lista = document.createElement('ul');
+    const agregarHallazgo = (badgeTxt, clase, msg) => {
+        const li = document.createElement('li');
+        li.style.marginBottom = '8px';
+        li.appendChild(crearBadge(badgeTxt, clase));
+        li.appendChild(document.createTextNode(' ' + msg));
+        lista.appendChild(li);
+    };
+    agregarHallazgo(flywayOk ? 'PASS' : 'FAIL', flywayOk ? 'badge-ok' : 'badge-ko',
+        `Migraciones Flyway verificadas: ${data.flyway.length} aplicadas.`);
+    if (redundantes.length === 0) {
+        agregarHallazgo('PASS', 'badge-ok', 'Sin \u00edndices B-tree duplicados sobre las mismas columnas.');
+    } else {
+        for (const [clave, nombres] of redundantes) {
+            agregarHallazgo('AVISO', 'badge-warn',
+                `\u00cdndices redundantes en (${clave}): ${nombres.join(' y ')}.`);
+        }
+    }
+    hallazgosEl.appendChild(lista);
+
+    const tbodyTablas = document.querySelector('#tbl-tablas tbody');
+    for (const t of data.tablas) {
+        const tr = document.createElement('tr');
+        tr.append(crearCelda(t.nombre, true), crearCelda(t.dueno), crearCelda(String(t.filas_est)));
+        tbodyTablas.appendChild(tr);
+    }
+
+    const tbodyFlyway = document.querySelector('#tbl-flyway tbody');
+    for (const f of data.flyway) {
+        const tr = document.createElement('tr');
+        const tdEstado = document.createElement('td');
+        tdEstado.appendChild(crearBadge(f.exito ? 'Success' : 'Failed', f.exito ? 'badge-ok' : 'badge-ko'));
+        tr.append(
+            crearCelda(String(f.orden)),
+            crearCelda('V' + f.version),
+            crearCelda(f.descripcion),
+            crearCelda(f.script, true),
+            crearCelda(String(f.checksum ?? ''), true),
+            crearCelda((f.duracion_ms ?? 0) + ' ms'),
+            tdEstado
+        );
+        tbodyFlyway.appendChild(tr);
+    }
+
+    const tbodyCol = document.querySelector('#tbl-columnas tbody');
+    for (const c of data.columnas) {
+        const tr = document.createElement('tr');
+        tr.append(
+            crearCelda(c.tabla, true),
+            crearCelda(String(c.posicion)),
+            crearCelda(c.columna),
+            crearCelda(c.tipo, true),
+            crearCelda(c.anulable),
+            crearCelda(c.valor_defecto, Boolean(c.valor_defecto))
+        );
+        tbodyCol.appendChild(tr);
+    }
+
+    const tbodyRes = document.querySelector('#tbl-restricciones tbody');
+    for (const r of data.restricciones) {
+        const tr = document.createElement('tr');
+        const tdTipo = document.createElement('td');
+        tdTipo.appendChild(crearBadge(r.tipo, 'badge-ok'));
+        tr.append(crearCelda(r.tabla, true), crearCelda(r.nombre, true), tdTipo, crearCelda(r.definicion, true));
+        tbodyRes.appendChild(tr);
+    }
+
+    const tbodyIdx = document.querySelector('#tbl-indices tbody');
+    for (const i of data.indices) {
+        const tr = document.createElement('tr');
+        tr.append(crearCelda(i.tabla, true), crearCelda(i.nombre, true), crearCelda(i.definicion, true));
+        tbodyIdx.appendChild(tr);
+    }
+
+    const tbodyPerm = document.querySelector('#tbl-permisos tbody');
+    for (const p of data.permisos) {
+        const tr = document.createElement('tr');
+        tr.append(crearCelda(p.rol), crearCelda(p.tabla, true), crearCelda(p.privilegio), crearCelda(p.delegable));
+        tbodyPerm.appendChild(tr);
+    }
+
+    // Pestañas y filtros
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.panel').forEach((p) =>
+                p.classList.toggle('hidden', p.getAttribute('data-panel') !== target)
+            );
+        });
+    });
+
+    const conectarFiltro = (inputId, tableSelector) => {
+        const input = document.getElementById(inputId);
+        if (!input) { return; }
+        input.addEventListener('input', () => {
+            const q = input.value.trim().toLowerCase();
+            document.querySelectorAll(tableSelector + ' tbody tr').forEach((tr) => {
+                tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    };
+    conectarFiltro('filtro-col', '#tbl-columnas');
+    conectarFiltro('filtro-res', '#tbl-restricciones');
+})();
+</script>
+</body>
+</html>
