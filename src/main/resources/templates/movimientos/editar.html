@@ -54,8 +54,9 @@
                         </div>
 
                         <div class="field">
-                            <label for="fecha">Fecha</label>
+                            <label id="label-fecha" for="fecha">Fecha</label>
                             <input id="fecha" type="date" th:field="*{fecha}" required>
+                            <span id="fecha-pago-tarjeta-hint" class="field-hint hidden"></span>
                             <span class="field-error" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}"></span>
                         </div>
 
@@ -76,6 +77,9 @@
                                 <option value="">Selecciona una cuenta</option>
                                 <option th:each="cta : ${cuentas}"
                                         th:value="${cta.id}"
+                                        th:attr="data-tipo=${cta.tipo.name()},
+                                                 data-dia-corte=${cta.diaCorte != null ? cta.diaCorte : ''},
+                                                 data-dia-pago=${cta.diaPago != null ? cta.diaPago : ''}"
                                         th:text="${cta.nombre + ' (' + cta.tipo.etiqueta + ')'}"></option>
                             </select>
                             <span class="field-error" th:if="${#fields.hasErrors('cuentaId')}" th:errors="*{cuentaId}"></span>

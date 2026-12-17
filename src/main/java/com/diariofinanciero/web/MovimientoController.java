@@ -29,6 +29,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
@@ -36,6 +37,7 @@ import java.util.List;
 public class MovimientoController {
 
     private static final int LIMITE_CATEGORIAS_RECIENTES = 8;
+    private static final DateTimeFormatter FORMATO_FECHA_MX = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final MovimientoService movimientoService;
     private final CategoriaService categoriaService;
@@ -133,8 +135,9 @@ public class MovimientoController {
             return "movimientos/nuevo";
         }
 
+        Movimiento registrado;
         try {
-            movimientoService.registrar(
+            registrado = movimientoService.registrar(
                     form.getFecha(),
                     form.getMonto(),
                     form.getTipo(),
@@ -148,12 +151,18 @@ public class MovimientoController {
             return "movimientos/nuevo";
         }
 
+        String notaTarjeta = (registrado != null && registrado.esCargoTarjetaDiferido())
+                ? " Al pagar con " + registrado.getCuenta().getNombre()
+                        + ", su fecha de pago se programó automáticamente para el "
+                        + registrado.getFechaPagoEfectiva().format(FORMATO_FECHA_MX) + "."
+                : "";
+
         if (agregarOtro) {
-            redirectAttributes.addFlashAttribute("mensajeExito", "Movimiento guardado. Puedes registrar otro ahora.");
+            redirectAttributes.addFlashAttribute("mensajeExito", "Movimiento guardado." + notaTarjeta + " Puedes registrar otro ahora.");
             return "redirect:/movimientos/nuevo?tipo=" + form.getTipo().name();
         }
 
-        redirectAttributes.addFlashAttribute("mensajeExito", "Movimiento registrado correctamente.");
+        redirectAttributes.addFlashAttribute("mensajeExito", "Movimiento registrado correctamente." + notaTarjeta);
         return "redirect:/movimientos";
     }
 

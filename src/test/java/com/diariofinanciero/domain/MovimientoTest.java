@@ -8,8 +8,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MovimientoTest {
 
@@ -121,5 +123,32 @@ class MovimientoTest {
         assertEquals("Reembolso", mov.getDescripcion());
         assertEquals(OrigenMovimiento.IMPORTADO, mov.getOrigen());
         assertEquals("hash-1", mov.getHashImportacion());
+    }
+
+    @Test
+    @DisplayName("Debe enviar fecha de pago efectiva al día de pago de la tarjeta en gastos con crédito")
+    void fechaPagoEfectivaConTarjetaCredito() {
+        Cuenta tarjeta = new Cuenta("Nu", TipoCuenta.CREDITO, 12, 22);
+        Movimiento compraCredito = Movimiento.manual(
+                LocalDate.of(2026, 12, 10), new BigDecimal("800.00"),
+                TipoMovimiento.GASTO, categoria, tarjeta, "Tenis"
+        );
+        assertTrue(compraCredito.esCargoTarjetaDiferido());
+        assertEquals(LocalDate.of(2026, 12, 22), compraCredito.getFechaPagoEfectiva());
+
+        Movimiento gastoEfectivo = Movimiento.manual(
+                LocalDate.of(2026, 12, 10), new BigDecimal("100.00"),
+                TipoMovimiento.GASTO, categoria, cuenta, "Café"
+        );
+        assertFalse(gastoEfectivo.esCargoTarjetaDiferido());
+        assertEquals(LocalDate.of(2026, 12, 10), gastoEfectivo.getFechaPagoEfectiva());
+
+        Movimiento cuotaMsi = new Movimiento(
+                LocalDate.of(2026, 12, 10), new BigDecimal("500.00"),
+                TipoMovimiento.GASTO, categoria, tarjeta, "Pantalla (MSI 1/6)",
+                OrigenMovimiento.MANUAL, "MSI-1-1"
+        );
+        assertFalse(cuotaMsi.esCargoTarjetaDiferido());
+        assertEquals(LocalDate.of(2026, 12, 10), cuotaMsi.getFechaPagoEfectiva());
     }
 }

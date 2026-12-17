@@ -9,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.LocalDate;
+
 @Entity
 @Table(name = "cuenta")
 public class Cuenta {
@@ -103,5 +105,21 @@ public class Cuenta {
 
     public Integer getDiaPago() {
         return diaPago;
+    }
+
+    public boolean esTarjetaConFechas() {
+        return tipo == TipoCuenta.CREDITO && diaCorte != null && diaPago != null;
+    }
+
+    /**
+     * Si es una tarjeta de crédito con día de corte y día de pago configurados,
+     * calcula la fecha real en que deberá pagarse una compra realizada en {@code fechaCompra}.
+     */
+    public LocalDate calcularFechaPagoTarjeta(LocalDate fechaCompra) {
+        LocalDate base = fechaCompra == null ? LocalDate.now() : fechaCompra;
+        if (!esTarjetaConFechas()) {
+            return base;
+        }
+        return CicloFacturacion.cicloActual(diaCorte, diaPago, base).fechaPago();
     }
 }
