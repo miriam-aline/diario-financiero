@@ -144,7 +144,7 @@ public class RecurrentesYMsiController {
             );
             compraMSIService.crear(
                     form.getDescripcion(),
-                    form.getMontoTotal(),
+                    form.calcularMontoTotal(),
                     form.getNumeroMensualidades(),
                     form.getMensualidadesPagadas(),
                     form.getCuentaId(),
@@ -184,7 +184,7 @@ public class RecurrentesYMsiController {
             compraMSIService.actualizar(
                     id,
                     form.getDescripcion(),
-                    form.getMontoTotal(),
+                    form.calcularMontoTotal(),
                     form.getNumeroMensualidades(),
                     form.getMensualidadesPagadas(),
                     form.getCuentaId(),

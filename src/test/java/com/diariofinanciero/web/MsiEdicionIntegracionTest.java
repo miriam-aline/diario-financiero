@@ -74,13 +74,15 @@ class MsiEdicionIntegracionTest {
                 .andExpect(content().string(containsString("data-action=\"/recurrentes/msi/" + creada.getId() + "/editar\"")))
                 .andExpect(content().string(containsString("data-fecha-ultimo-pago=\"2027-01-01\"")))
                 .andExpect(content().string(containsString("Fecha último pago")))
+                .andExpect(content().string(containsString("data-monto-mensualidad=\"835.00\"")))
+                .andExpect(content().string(containsString("Pago mensual (MXN)")))
                 .andExpect(content().string(containsString("id=\"edit-msi-dialog\"")))
                 .andExpect(content().string(containsString("id=\"msi-search-input\"")));
 
         mockMvc.perform(post("/recurrentes/msi/" + creada.getId() + "/editar")
                         .with(csrf())
                         .param("descripcion", "Pantalla 55\"")
-                        .param("montoTotal", "12000.00")
+                        .param("montoMensualidad", "1000.00")
                         .param("numeroMensualidades", "12")
                         .param("mensualidadesPagadas", "7")
                         .param("cuentaId", String.valueOf(cuentaId))
