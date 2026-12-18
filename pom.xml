@@ -24,6 +24,10 @@
         <commons-csv.version>1.14.1</commons-csv.version>
         <archunit.version>1.4.1</archunit.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <gatling.version>3.16.0</gatling.version>
+        <gatling-maven-plugin.version>4.22.4</gatling-maven-plugin.version>
+        <build-helper-maven-plugin.version>3.6.2</build-helper-maven-plugin.version>
+        <flyway-review.version>12.11.0</flyway-review.version>
     </properties>
 
     <dependencies>
@@ -61,6 +65,19 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- PostgreSQL driver + soporte Flyway opcional (activado con SPRING_PROFILES_ACTIVE=postgres) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <version>${flyway-review.version}</version>
             <scope>runtime</scope>
         </dependency>
 
@@ -218,4 +235,93 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- Perfil opcional para pruebas de rendimiento con Gatling (no altera compilación, tests ni SBOM por defecto) -->
+    <profiles>
+        <profile>
+            <id>gatling</id>
+            <properties>
+                <gatling.simulationClass>com.diariofinanciero.gatling.DiarioSmokeSimulation</gatling.simulationClass>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>io.gatling.highcharts</groupId>
+                    <artifactId>gatling-charts-highcharts</artifactId>
+                    <version>${gatling.version}</version>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>${build-helper-maven-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>agregar-fuentes-gatling</id>
+                                <phase>generate-test-sources</phase>
+                                <goals>
+                                    <goal>add-test-source</goal>
+                                </goals>
+                                <configuration>
+                                    <sources>
+                                        <source>${project.basedir}/src/gatling/java</source>
+                                    </sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>io.gatling</groupId>
+                        <artifactId>gatling-maven-plugin</artifactId>
+                        <version>${gatling-maven-plugin.version}</version>
+                        <configuration>
+                            <simulationClass>${gatling.simulationClass}</simulationClass>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- Perfil opcional para inspeccionar y validar migraciones Flyway (por defecto contra PostgreSQL) -->
+        <profile>
+            <id>flyway</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.flywaydb</groupId>
+                        <artifactId>flyway-maven-plugin</artifactId>
+                        <version>${flyway-review.version}</version>
+                        <configuration>
+                            <url>jdbc:postgresql://127.0.0.1:5432/diario_financiero</url>
+                            <user>diario_app</user>
+                            <password></password>
+                            <locations>
+                                <location>filesystem:${project.basedir}/src/main/resources/db/migration</location>
+                            </locations>
+                            <validateOnMigrate>true</validateOnMigrate>
+                        </configuration>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.h2database</groupId>
+                                <artifactId>h2</artifactId>
+                                <version>2.5.252</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>org.postgresql</groupId>
+                                <artifactId>postgresql</artifactId>
+                                <version>${postgresql.version}</version>
+                            </dependency>
+                            <dependency>
+                                <groupId>org.flywaydb</groupId>
+                                <artifactId>flyway-database-postgresql</artifactId>
+                                <version>${flyway-review.version}</version>
+                            </dependency>
+                        </dependencies>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

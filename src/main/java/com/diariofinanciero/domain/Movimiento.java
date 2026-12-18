@@ -174,4 +174,23 @@ public class Movimiento {
     public String getHashImportacion() {
         return hashImportacion;
     }
+
+    /**
+     * Indica si este movimiento es un gasto pagado con tarjeta de crédito que tiene
+     * día de corte y día de pago configurados (excluyendo cuotas MSI que ya traen su propia fecha mensual).
+     */
+    public boolean esCargoTarjetaDiferido() {
+        return tipo == TipoMovimiento.GASTO
+                && cuenta != null
+                && cuenta.esTarjetaConFechas()
+                && (hashImportacion == null || !hashImportacion.startsWith("MSI-"));
+    }
+
+    /**
+     * Devuelve la fecha real en que este movimiento impacta tu bolsillo:
+     * la fecha de pago de la tarjeta si fue compra a crédito, o la misma fecha del movimiento en efectivo/débito.
+     */
+    public LocalDate getFechaPagoEfectiva() {
+        return esCargoTarjetaDiferido() ? cuenta.calcularFechaPagoTarjeta(fecha) : fecha;
+    }
 }

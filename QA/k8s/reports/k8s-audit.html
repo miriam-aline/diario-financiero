@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auditor&iacute;a K8s Manifests &middot; Diario Financiero</title>
+    <style>
+        :root {
+            --bg: #faf7fc; --surface: #ffffff; --border: #e9dff5;
+            --text: #221333; --muted: #6b5882; --brand: #7e22ce;
+            --ok-bg: #d1fae5; --ok-fg: #065f46;
+            --warn-bg: #fef3c7; --warn-fg: #92400e;
+            --ko-bg: #ffe4e6; --ko-fg: #9f1239;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 28px 18px; background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        }
+        .wrap { max-width: 1180px; margin: 0 auto; }
+        .hero {
+            background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 100%);
+            color: #ffffff; border-radius: 18px; padding: 24px 28px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .hero h1 { margin: 0 0 6px; font-size: 1.5rem; }
+        .hero p { margin: 0; opacity: 0.92; font-size: 0.92rem; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+        .kpi-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+        .kpi-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: var(--brand); }
+        .kpi-val.ok { color: var(--ok-fg); }
+        .kpi-val.ko { color: var(--ko-fg); }
+        .kpi-val.warn { color: var(--warn-fg); }
+        .card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(88, 28, 135, 0.05);
+            overflow-x: auto;
+        }
+        .card h2 { margin: 0 0 12px; font-size: 1.08rem; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .tab-btn {
+            border: 1px solid var(--border); background: var(--surface); color: var(--text);
+            padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+        }
+        .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+        .panel.hidden { display: none; }
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .search, .select-filter {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px;
+            font-size: 0.88rem; background: var(--surface); color: var(--text);
+        }
+        .search { min-width: 260px; flex: 1; max-width: 420px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+        tr:last-child td { border-bottom: none; }
+        code { background: #f4eefc; padding: 2px 6px; border-radius: 6px; font-size: 0.84em; word-break: break-word; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+        .badge-hero { font-size: 0.9rem; padding: 6px 14px; }
+        .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+        .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+        .badge-ko { background: var(--ko-bg); color: var(--ko-fg); }
+        .badge-info { background: #ede9fe; color: #5b21b6; }
+        ul.findings { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+        ul.findings li { line-height: 1.45; }
+        .muted { color: var(--muted); font-size: 0.84rem; }
+        a.ext-link { color: var(--brand); text-decoration: none; font-weight: 600; }
+        a.ext-link:hover { text-decoration: underline; }
+        .foot { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header class="hero">
+        <div>
+            <h1>Auditor&iacute;a K8s Manifests &middot; Diario Financiero</h1>
+            <p id="meta-subtitulo">Cargando resultados...</p>
+        </div>
+        <div id="badge-general"></div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="card">
+        <h2>Resumen de endurecimiento y cumplimiento</h2>
+        <ul class="findings" id="hallazgos-lista"></ul>
+    </section>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="checks">Controles Checkov</button>
+        <button class="tab-btn" data-tab="manifests">Manifiestos k8s/</button>
+        <button class="tab-btn" data-tab="yamllint">Lint YAML (yamllint)</button>
+    </div>
+
+    <section class="card panel" data-panel="checks">
+        <h2>Detalle de controles evaluados por Checkov</h2>
+        <div class="toolbar">
+            <input type="search" id="filtro-texto" class="search" placeholder="Buscar por ID (CKV_K8S...), descripci&oacute;n o recurso...">
+            <select id="filtro-estado" class="select-filter">
+                <option value="ALL">Todos los estados</option>
+                <option value="FAILED">Solo FAILED</option>
+                <option value="SKIPPED">Solo SKIPPED</option>
+                <option value="PASSED">Solo PASSED</option>
+            </select>
+            <select id="filtro-alcance" class="select-filter">
+                <option value="ALL">Todo alcance (app + clúster)</option>
+                <option value="Aplicación">Solo controles de aplicación</option>
+                <option value="Clúster">Solo controles de clúster</option>
+            </select>
+            <select id="filtro-archivo" class="select-filter">
+                <option value="ALL">Todos los archivos</option>
+            </select>
+            <span class="muted" id="contador-checks"></span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Estado</th>
+                    <th>Alcance</th>
+                    <th>Check ID</th>
+                    <th>Regla evaluada</th>
+                    <th>Recurso</th>
+                    <th>Archivo</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-checks"></tbody>
+        </table>
+    </section>
+
+    <section class="card panel hidden" data-panel="manifests">
+        <h2>Inventario de manifiestos Kubernetes (<code>k8s/</code>)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Archivo</th>
+                    <th>Kind</th>
+                    <th>Nombre</th>
+                    <th>Namespace</th>
+                    <th>L&iacute;neas</th>
+                    <th>Aprobados</th>
+                    <th>Omitidos</th>
+                    <th>Fallidos</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-manifests"></tbody>
+        </table>
+    </section>
+
+    <section class="card panel hidden" data-panel="yamllint">
+        <h2>Resultado de sintaxis y estilo YAML (<code>yamllint</code>)</h2>
+        <p class="muted" id="yamllint-resumen"></p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nivel</th>
+                    <th>Archivo</th>
+                    <th>Ubicaci&oacute;n</th>
+                    <th>Regla</th>
+                    <th>Mensaje</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-yamllint"></tbody>
+        </table>
+    </section>
+
+    <p class="foot">Generado sin Docker mediante Python venv + yamllint + Checkov (--framework kubernetes --skip-download)</p>
+</div>
+
+<script id="k8s-audit-data" type="application/json">{"meta": {"generado": "2026-12-18 00:11:36", "checkov_version": "3.4.15"}, "resumen": {"estado_general": "PASS", "passed": 90, "app_passed": 32, "cluster_passed": 58, "failed": 0, "skipped": 1, "parsing_errors": 0, "resource_count": 6}, "yamllint": {"exit_code": 0, "errors": 0, "warnings": 0, "issues": [], "raw_stderr": ""}, "manifiestos": [{"archivo": "k8s/configmap.yaml", "lineas": 17, "tipos": "ConfigMap", "nombres": "diario-financiero-config", "namespace": "diario-financiero", "aprobados": 1, "fallidos": 0, "omitidos": 0}, {"archivo": "k8s/deployment.yaml", "lineas": 89, "tipos": "Deployment", "nombres": "diario-financiero", "namespace": "diario-financiero", "aprobados": 88, "fallidos": 0, "omitidos": 1}, {"archivo": "k8s/namespace.yaml", "lineas": 9, "tipos": "Namespace", "nombres": "diario-financiero", "namespace": "(clúster / raíz)", "aprobados": 0, "fallidos": 0, "omitidos": 0}, {"archivo": "k8s/networkpolicy.yaml", "lineas": 27, "tipos": "NetworkPolicy", "nombres": "diario-financiero-netpol", "namespace": "diario-financiero", "aprobados": 0, "fallidos": 0, "omitidos": 0}, {"archivo": "k8s/service.yaml", "lineas": 16, "tipos": "Service", "nombres": "diario-financiero", "namespace": "diario-financiero", "aprobados": 1, "fallidos": 0, "omitidos": 0}], "hallazgos": [{"nivel": "PASS", "texto": "yamllint limpio sobre 5 manifiestos YAML (0 errores, 0 advertencias)."}, {"nivel": "PASS", "texto": "Checkov (3.4.15): sin fallos (0 fallidos, 0 errores de parseo) en 6 recursos Kubernetes. Controles que evalúan la aplicación (32): usuario no-root / UID alto, sistema de archivos raíz de solo lectura, sin privilegios ni escalación, límites/requests de CPU y memoria, probes, perfil seccomp, secretos como archivo (CKV_K8S_35), namespace distinto de default y presencia de NetworkPolicy (los otros 58 corresponden a reglas de clúster como API server, etcd o kubelet que pasan al no aplicar a un Deployment)."}, {"nivel": "AVISO", "texto": "Excepciones documentadas: 1 check omitido con anotación checkov.io/skip1 (CKV_K8S_43: digest @sha256 al publicar en registry)."}, {"nivel": "CONFIGURADO", "texto": "Endurecimiento configurado en manifiestos (revisado manualmente): etiquetas Pod Security Standards (restricted) en k8s/namespace.yaml y reglas Ingress (TCP 8080) / Egress (PostgreSQL 5432, DNS 53) en k8s/networkpolicy.yaml. Checkov únicamente verifica que exista una NetworkPolicy asociada (CKV2_K8S_6), no valida sus puertos ni las etiquetas PSS."}], "checks": [{"estado": "SKIPPED", "alcance": "Aplicación", "check_id": "CKV_K8S_43", "titulo": "Image should use digest", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "Imagen de referencia local; fijar digest sha256 al publicar en el registry", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_21", "titulo": "The default namespace should not be used", "recurso": "ConfigMap.diario-financiero.diario-financiero-config", "archivo": "k8s/configmap.yaml", "lineas": "L1-L17", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_25", "titulo": "Minimize the admission of containers with added capability", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_39", "titulo": "Do not use the CAP_SYS_ADMIN linux capability", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_20", "titulo": "Containers should not run with allowPrivilegeEscalation", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_79", "titulo": "Ensure that the admission control plugin AlwaysAdmit is not set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_80", "titulo": "Ensure that the admission control plugin AlwaysPullImages is set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_68", "titulo": "Ensure that the --anonymous-auth argument is set to false", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_91", "titulo": "Ensure that the --audit-log-path argument is set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_92", "titulo": "Ensure that the --audit-log-maxage argument is set to 30 or as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_93", "titulo": "Ensure that the --audit-log-maxbackup argument is set to 10 or as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_94", "titulo": "Ensure that the --audit-log-maxsize argument is set to 100 or as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_75", "titulo": "Ensure that the --authorization-mode argument includes Node", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_74", "titulo": "Ensure that the --authorization-mode argument is not set to AlwaysAllow", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_77", "titulo": "Ensure that the --authorization-mode argument includes RBAC", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_69", "titulo": "Ensure that the --basic-auth-file argument is not set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_104", "titulo": "Ensure that encryption providers are appropriately configured", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_102", "titulo": "Ensure that the --etcd-cafile argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_99", "titulo": "Ensure that the --etcd-certfile and --etcd-keyfile arguments are set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_86", "titulo": "Ensure that the --insecure-bind-address argument is not set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_88", "titulo": "Ensure that the --insecure-port argument is set to 0", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_73", "titulo": "Ensure that the --kubelet-certificate-authority argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_72", "titulo": "Ensure that the --kubelet-client-certificate and --kubelet-client-key arguments are set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_71", "titulo": "Ensure that the --kubelet-https argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_83", "titulo": "Ensure that the admission control plugin NamespaceLifecycle is set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_85", "titulo": "Ensure that the admission control plugin NodeRestriction is set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_84", "titulo": "Ensure that the admission control plugin PodSecurityPolicy is set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_90", "titulo": "Ensure that the --profiling argument is set to false", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_95", "titulo": "Ensure that the --request-timeout argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_89", "titulo": "Ensure that the --secure-port argument is not set to 0", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_81", "titulo": "Ensure that the admission control plugin SecurityContextDeny is set if PodSecurityPolicy is not used", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_97", "titulo": "Ensure that the --service-account-key-file argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_96", "titulo": "Ensure that the --service-account-lookup argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_82", "titulo": "Ensure that the admission control plugin ServiceAccount is set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_105", "titulo": "Ensure that the API Server only makes use of Strong Cryptographic Ciphers", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_100", "titulo": "Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_70", "titulo": "Ensure that the --token-auth-file argument is not set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_30", "titulo": "Apply security context to your containers", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_113", "titulo": "Ensure that the --bind-address argument is set to 127.0.0.1", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_11", "titulo": "CPU limits should be set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_10", "titulo": "CPU requests should be set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_159", "titulo": "Limit the use of git-sync to prevent code injection", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_21", "titulo": "The default namespace should not be used", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_27", "titulo": "Do not expose the docker daemon socket to containers", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_28", "titulo": "Minimize the admission of containers with the NET_RAW capability", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_118", "titulo": "Ensure that the --auto-tls argument is not set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_116", "titulo": "Ensure that the --cert-file and --key-file arguments are set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_117", "titulo": "Ensure that the --client-cert-auth argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_119", "titulo": "Ensure that the --peer-cert-file and --peer-key-file arguments are set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_26", "titulo": "Do not specify hostPort unless absolutely necessary", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_15", "titulo": "Image Pull Policy should be Always", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_14", "titulo": "Image Tag should be fixed - not latest or blank", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_107", "titulo": "Ensure that the --profiling argument is set to false", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_111", "titulo": "Ensure that the --root-ca-file argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_108", "titulo": "Ensure that the --use-service-account-credentials argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_110", "titulo": "Ensure that the --service-account-private-key-file argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_106", "titulo": "Ensure that the --terminated-pod-gc-threshold argument is set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_138", "titulo": "Ensure that the --anonymous-auth argument is set to false", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_139", "titulo": "Ensure that the --authorization-mode argument is not set to AlwaysAllow", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_151", "titulo": "Ensure that the Kubelet only makes use of Strong Cryptographic Ciphers", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_146", "titulo": "Ensure that the --hostname-override argument is not set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_148", "titulo": "Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_145", "titulo": "Ensure that the --make-iptables-util-chains argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_144", "titulo": "Ensure that the --protect-kernel-defaults argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_141", "titulo": "Ensure that the --read-only-port argument is set to 0", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_143", "titulo": "Ensure that the --streaming-connection-idle-timeout argument is not set to 0", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_33", "titulo": "Ensure the Kubernetes dashboard is not deployed", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_147", "titulo": "Ensure that the --event-qps argument is set to 0 or a level which ensures appropriate event capture", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_149", "titulo": "Ensure that the --rotate-certificates argument is not set to false", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_8", "titulo": "Liveness Probe Should be Configured", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_13", "titulo": "Memory limits should be set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_12", "titulo": "Memory requests should be set", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_37", "titulo": "Minimize the admission of containers with capabilities assigned", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_29", "titulo": "Apply security context to your pods and containers", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_16", "titulo": "Container should not be privileged", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_9", "titulo": "Readiness Probe Should be Configured", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_22", "titulo": "Use read-only filesystem for containers where possible", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_23", "titulo": "Minimize the admission of root containers", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_40", "titulo": "Containers should run as a high UID to avoid host conflict", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_112", "titulo": "Ensure that the RotateKubeletServerCertificate argument is set to true", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_115", "titulo": "Ensure that the --bind-address argument is set to 127.0.0.1", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_114", "titulo": "Ensure that the --profiling argument is set to false", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_31", "titulo": "Ensure that the seccomp profile is set to docker/default or runtime/default", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_35", "titulo": "Prefer using secrets as files over secrets as environment variables", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_38", "titulo": "Ensure that Service Account Tokens are only mounted where necessary", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_19", "titulo": "Containers should not share the host network namespace", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_18", "titulo": "Containers should not share the host IPC namespace", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_17", "titulo": "Containers should not share the host process ID namespace", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Clúster", "check_id": "CKV_K8S_34", "titulo": "Ensure that Tiller (Helm v2) is not deployed", "recurso": "Deployment.diario-financiero.diario-financiero", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV_K8S_21", "titulo": "The default namespace should not be used", "recurso": "Service.diario-financiero.diario-financiero", "archivo": "k8s/service.yaml", "lineas": "L1-L16", "nota": "", "guia": ""}, {"estado": "PASSED", "alcance": "Aplicación", "check_id": "CKV2_K8S_6", "titulo": "Minimize the admission of pods which lack an associated NetworkPolicy", "recurso": "Pod.diario-financiero.diario-financiero.app.kubernetes.io/name-diario-financiero.app.kubernetes.io/version-0.1.0", "archivo": "k8s/deployment.yaml", "lineas": "L1-L89", "nota": "", "guia": ""}]}</script>
+<script>
+(function () {
+    const data = JSON.parse(document.getElementById("k8s-audit-data").textContent);
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+    }
+
+    function badgeClass(status) {
+        if (status === "PASS" || status === "PASSED") return "badge badge-ok";
+        if (status === "AVISO" || status === "SKIPPED" || status === "warning") return "badge badge-warn";
+        if (status === "CONFIGURADO" || status === "INFO" || status === "Aplicación" || status === "Clúster") return "badge badge-info";
+        return "badge badge-ko";
+    }
+
+    const okGeneral = data.resumen.estado_general === "PASS";
+    document.getElementById("meta-subtitulo").textContent =
+        "Generado: " + data.meta.generado +
+        " · Checkov " + data.meta.checkov_version +
+        " · Framework: kubernetes · Sin Docker";
+
+    const badgeHero = el(
+        "span",
+        "badge badge-hero " + (okGeneral ? "badge-ok" : "badge-ko"),
+        okGeneral ? "SIN FALLOS EN AUDITORÍA" : "HALLAZGOS DETECTADOS"
+    );
+    document.getElementById("badge-general").appendChild(badgeHero);
+
+    const kpiDefs = [
+        ["Resultado Checkov", okGeneral ? "Sin fallos" : "Con fallos", okGeneral ? "ok" : "ko"],
+        ["Controles de app", data.resumen.app_passed, "ok"],
+        ["Controles fallidos", data.resumen.failed, data.resumen.failed > 0 ? "ko" : "ok"],
+        ["Omitidos justificados", data.resumen.skipped, data.resumen.skipped > 0 ? "warn" : ""],
+        ["Manifiestos YAML", data.manifiestos.length, ""],
+        ["Incidencias yamllint", data.yamllint.errors + data.yamllint.warnings, (data.yamllint.errors + data.yamllint.warnings) > 0 ? "ko" : "ok"]
+    ];
+    const kpiContainer = document.getElementById("kpis");
+    kpiDefs.forEach(function (item) {
+        const card = el("div", "kpi");
+        card.appendChild(el("div", "kpi-label", item[0]));
+        card.appendChild(el("div", "kpi-val " + item[2], item[1]));
+        kpiContainer.appendChild(card);
+    });
+
+    const findingsList = document.getElementById("hallazgos-lista");
+    data.hallazgos.forEach(function (item) {
+        const li = el("li");
+        li.appendChild(el("span", badgeClass(item.nivel), item.nivel));
+        li.appendChild(document.createTextNode(" " + item.texto));
+        findingsList.appendChild(li);
+    });
+
+    const fileFilter = document.getElementById("filtro-archivo");
+    data.manifiestos.forEach(function (m) {
+        fileFilter.appendChild(el("option", "", m.archivo)).value = m.archivo;
+    });
+
+    function renderChecks() {
+        const query = document.getElementById("filtro-texto").value.trim().toLowerCase();
+        const estado = document.getElementById("filtro-estado").value;
+        const alcance = document.getElementById("filtro-alcance").value;
+        const archivo = fileFilter.value;
+        const tbody = document.getElementById("tbody-checks");
+        tbody.textContent = "";
+
+        const filtered = data.checks.filter(function (c) {
+            if (estado !== "ALL" && c.estado !== estado) return false;
+            if (alcance !== "ALL" && c.alcance !== alcance) return false;
+            if (archivo !== "ALL" && c.archivo !== archivo) return false;
+            if (!query) return true;
+            return (
+                c.check_id.toLowerCase().includes(query) ||
+                c.titulo.toLowerCase().includes(query) ||
+                c.recurso.toLowerCase().includes(query) ||
+                c.archivo.toLowerCase().includes(query)
+            );
+        });
+
+        document.getElementById("contador-checks").textContent =
+            filtered.length + " de " + data.checks.length + " controles mostrados";
+
+        if (filtered.length === 0) {
+            const tr = el("tr");
+            const td = el("td", "muted", "No hay controles que coincidan con el filtro seleccionado.");
+            td.colSpan = 6;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+        }
+
+        filtered.forEach(function (c) {
+            const tr = el("tr");
+            const tdEstado = el("td");
+            tdEstado.appendChild(el("span", badgeClass(c.estado), c.estado));
+            tr.appendChild(tdEstado);
+
+            const tdAlcance = el("td");
+            tdAlcance.appendChild(el("span", badgeClass(c.alcance), c.alcance || "Aplicación"));
+            tr.appendChild(tdAlcance);
+
+            const tdId = el("td");
+            tdId.appendChild(el("code", "", c.check_id));
+            tr.appendChild(tdId);
+
+            const tdTitulo = el("td");
+            tdTitulo.appendChild(document.createTextNode(c.titulo));
+            if (c.nota) {
+                tdTitulo.appendChild(el("div", "muted", "Nota: " + c.nota));
+            }
+            if (c.guia && /^https?:\/\//i.test(c.guia)) {
+                const wrap = el("div");
+                const link = el("a", "ext-link", "Ver referencia Checkov");
+                link.href = c.guia;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                wrap.appendChild(link);
+                tdTitulo.appendChild(wrap);
+            }
+            tr.appendChild(tdTitulo);
+
+            const tdRec = el("td");
+            tdRec.appendChild(el("code", "", c.recurso));
+            tr.appendChild(tdRec);
+
+            const tdFile = el("td");
+            tdFile.appendChild(el("code", "", c.archivo + " (" + c.lineas + ")"));
+            tr.appendChild(tdFile);
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    document.getElementById("filtro-texto").addEventListener("input", renderChecks);
+    document.getElementById("filtro-estado").addEventListener("change", renderChecks);
+    document.getElementById("filtro-alcance").addEventListener("change", renderChecks);
+    fileFilter.addEventListener("change", renderChecks);
+    renderChecks();
+
+    const tbodyManifests = document.getElementById("tbody-manifests");
+    data.manifiestos.forEach(function (m) {
+        const tr = el("tr");
+        const tdA = el("td");
+        tdA.appendChild(el("code", "", m.archivo));
+        tr.appendChild(tdA);
+        tr.appendChild(el("td", "", m.tipos));
+        tr.appendChild(el("td", "", m.nombres));
+        tr.appendChild(el("td", "", m.namespace));
+        tr.appendChild(el("td", "", m.lineas));
+        tr.appendChild(el("td", "", m.aprobados));
+        tr.appendChild(el("td", "", m.omitidos));
+        tr.appendChild(el("td", "", m.fallidos));
+        tbodyManifests.appendChild(tr);
+    });
+
+    const yamSummary = document.getElementById("yamllint-resumen");
+    yamSummary.textContent =
+        "Errores: " + data.yamllint.errors +
+        " · Advertencias: " + data.yamllint.warnings +
+        " · Configuración aplicada: QA/k8s/.yamllint.yml";
+
+    const tbodyYaml = document.getElementById("tbody-yamllint");
+    if (data.yamllint.issues.length === 0) {
+        const tr = el("tr");
+        const td = el("td", "muted", "Sin errores ni advertencias: todos los manifiestos YAML cumplen la configuración.");
+        td.colSpan = 5;
+        tr.appendChild(td);
+        tbodyYaml.appendChild(tr);
+    } else {
+        data.yamllint.issues.forEach(function (issue) {
+            const tr = el("tr");
+            const tdLvl = el("td");
+            tdLvl.appendChild(el("span", badgeClass(issue.nivel), issue.nivel.toUpperCase()));
+            tr.appendChild(tdLvl);
+            const tdFile = el("td");
+            tdFile.appendChild(el("code", "", issue.archivo));
+            tr.appendChild(tdFile);
+            tr.appendChild(el("td", "", "L" + issue.linea + ":" + issue.columna));
+            const tdRule = el("td");
+            tdRule.appendChild(el("code", "", issue.regla));
+            tr.appendChild(tdRule);
+            tr.appendChild(el("td", "", issue.mensaje));
+            tbodyYaml.appendChild(tr);
+        });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+            document.querySelectorAll(".panel").forEach(function (p) { p.classList.add("hidden"); });
+            btn.classList.add("active");
+            const target = document.querySelector('.panel[data-panel="' + btn.dataset.tab + '"]');
+            if (target) target.classList.remove("hidden");
+        });
+    });
+})();
+</script>
+</body>
+</html>

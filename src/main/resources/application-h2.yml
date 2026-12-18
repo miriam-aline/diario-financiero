@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    # Perfil opcional H2 en archivo local (sin requerir servidor PostgreSQL)
+    url: jdbc:h2:file:${DIARIO_DB_PATH:./data/diario-financiero};AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: ${DIARIO_DB_USER:diario}
+    password: ${DIARIO_DB_PASSWORD:}
+
+  h2:
+    console:
+      enabled: false

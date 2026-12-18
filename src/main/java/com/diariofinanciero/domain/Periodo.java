@@ -37,6 +37,14 @@ public record Periodo(
         return de(YearMonth.now(), tipo);
     }
 
+    public static Periodo quincenaActual(LocalDate fechaReferencia) {
+        LocalDate fecha = fechaReferencia == null ? LocalDate.now() : fechaReferencia;
+        TipoPeriodo quincena = fecha.getDayOfMonth() <= 15
+                ? TipoPeriodo.PRIMERA_QUINCENA
+                : TipoPeriodo.SEGUNDA_QUINCENA;
+        return de(YearMonth.from(fecha), quincena);
+    }
+
     public Periodo anterior() {
         return switch (tipo) {
             case MES -> de(mes.minusMonths(1), TipoPeriodo.MES);

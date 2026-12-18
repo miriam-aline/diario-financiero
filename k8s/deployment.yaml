@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diario-financiero
+  namespace: diario-financiero
+  annotations:
+    checkov.io/skip1: CKV_K8S_43=Imagen de referencia local; fijar digest sha256 al publicar en el registry
+  labels:
+    app.kubernetes.io/name: diario-financiero
+    app.kubernetes.io/version: "0.1.0"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: diario-financiero
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: diario-financiero
+        app.kubernetes.io/version: "0.1.0"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: diario-financiero
+          image: ghcr.io/miriam-aline/diario-financiero:0.1.0
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: diario-financiero-config
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp-dir
+              mountPath: /tmp
+            - name: backups-dir
+              mountPath: /var/backups/diario
+            - name: db-secret
+              mountPath: /var/run/secrets/db
+              readOnly: true
+      volumes:
+        - name: tmp-dir
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: backups-dir
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: db-secret
+          secret:
+            secretName: diario-financiero-db-secret
+            defaultMode: 0400

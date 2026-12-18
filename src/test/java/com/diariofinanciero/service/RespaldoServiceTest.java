@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class RespaldoServiceTest {
@@ -107,5 +111,25 @@ class RespaldoServiceTest {
         assertThrows(RecursoNoEncontradoException.class, () -> service.leerRespaldo(null));
         assertThrows(RecursoNoEncontradoException.class, () -> service.leerRespaldo("../secreto.zip"));
         assertThrows(RecursoNoEncontradoException.class, () -> service.leerRespaldo("diario-financiero-2026-05-01_12-00-01.zip"));
+    }
+
+    @Test
+    @DisplayName("Debe rechazar respaldo en caliente BACKUP TO cuando el motor no es H2 (ej. PostgreSQL)")
+    void rechazarRespaldoSiNoEsH2() throws Exception {
+        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
+        Path dir = tempDir.resolve("backups");
+        RespaldoService service = new RespaldoService(jdbcTemplate, dir.toString());
+
+        Connection conn = mock(Connection.class);
+        DatabaseMetaData meta = mock(DatabaseMetaData.class);
+        when(meta.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(conn.getMetaData()).thenReturn(meta);
+        when(jdbcTemplate.execute(any(ConnectionCallback.class))).thenAnswer(inv -> {
+            ConnectionCallback<?> cb = inv.getArgument(0);
+            return cb.doInConnection(conn);
+        });
+
+        assertThrows(IllegalStateException.class, service::crearRespaldo);
+        verify(conn, never()).prepareStatement(anyString());
     }
 }

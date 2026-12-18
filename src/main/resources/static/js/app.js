@@ -260,6 +260,42 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 8b. Total calculado en vivo para compras MSI (pago mensual × mensualidades)
+    const formatoMxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const inputsMensualidad = document.querySelectorAll('.js-msi-mensualidad');
+    const actualizarHintsTotalMsi = () => {
+        inputsMensualidad.forEach((input) => {
+            const plazo = document.getElementById(input.getAttribute('data-msi-plazo-input') || '');
+            const hint = document.getElementById(input.getAttribute('data-msi-total-hint') || '');
+            if (!plazo || !hint) {
+                return;
+            }
+            const mensualidad = parseFloat(input.value);
+            const meses = parseInt(plazo.value, 10);
+            if (mensualidad > 0 && meses > 0) {
+                const total = Math.round(mensualidad * meses * 100) / 100;
+                hint.textContent =
+                    'Total de la compra: ' +
+                    formatoMxn.format(total) +
+                    ' (' +
+                    meses +
+                    ' × ' +
+                    formatoMxn.format(mensualidad) +
+                    ')';
+            } else {
+                hint.textContent = 'Lo que te cobran cada mes.';
+            }
+        });
+    };
+    inputsMensualidad.forEach((input) => {
+        input.addEventListener('input', actualizarHintsTotalMsi);
+        const plazo = document.getElementById(input.getAttribute('data-msi-plazo-input') || '');
+        if (plazo) {
+            plazo.addEventListener('input', actualizarHintsTotalMsi);
+        }
+    });
+    actualizarHintsTotalMsi();
+
     // 9. Modal de edición de compra a MSI
     const editMsiDialog = document.getElementById('edit-msi-dialog');
     const editMsiForm = document.getElementById('edit-msi-form');
@@ -285,12 +321,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
 
                 setVal('edit-msi-desc', 'data-descripcion');
-                setVal('edit-msi-total', 'data-monto-total');
+                setVal('edit-msi-mensualidad', 'data-monto-mensualidad');
                 setVal('edit-msi-plazo', 'data-numero-mensualidades');
                 setVal('edit-msi-pagadas', 'data-mensualidades-pagadas');
                 setVal('edit-msi-fecha', 'data-fecha-ultimo-pago');
                 setVal('edit-msi-cuenta', 'data-cuenta-id');
                 setVal('edit-msi-categoria', 'data-categoria-id');
+                actualizarHintsTotalMsi();
 
                 editMsiDialog.showModal();
             });
@@ -303,6 +340,48 @@ document.addEventListener('DOMContentLoaded', () => {
             editMsiCancel.addEventListener('click', cerrarEditMsi);
         }
         registrarCierrePorBackdrop(editMsiDialog, cerrarEditMsi);
+    }
+
+    // 9b. Modal de edición de próximo pago programado (/plan)
+    const editPagoDialog = document.getElementById('edit-pago-dialog');
+    const editPagoForm = document.getElementById('edit-pago-form');
+    const editPagoClose = document.getElementById('edit-pago-close');
+    const editPagoCancel = document.getElementById('edit-pago-cancel');
+
+    if (editPagoDialog && editPagoForm) {
+        const cerrarEditPago = () => editPagoDialog.close();
+
+        document.querySelectorAll('.js-pago-edit-trigger').forEach((boton) => {
+            boton.addEventListener('click', () => {
+                const action = boton.getAttribute('data-action') || '';
+                if (!action.startsWith('/plan/pagos/')) {
+                    return;
+                }
+                editPagoForm.setAttribute('action', action);
+
+                const setVal = (id, attr) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.value = boton.getAttribute(attr) || '';
+                    }
+                };
+
+                setVal('edit-pago-desc', 'data-descripcion');
+                setVal('edit-pago-monto', 'data-monto');
+                setVal('edit-pago-fecha', 'data-fecha');
+                setVal('edit-pago-cuenta', 'data-cuenta-id');
+                setVal('edit-pago-categoria', 'data-categoria-id');
+
+                editPagoDialog.showModal();
+            });
+        });
+
+        if (editPagoClose) {
+            editPagoClose.addEventListener('click', cerrarEditPago);
+        }
+        if (editPagoCancel) {
+            editPagoCancel.addEventListener('click', cerrarEditPago);
+        }
     }
 
     // 10. Filtro rápido y búsqueda en tarjetas MSI
@@ -351,5 +430,130 @@ document.addEventListener('DOMContentLoaded', () => {
                 aplicarFiltrosMsi();
             });
         });
+    }
+
+    // 11. Cálculo automático de fecha de pago para Tarjetas de Crédito
+    const diasEnMes = (anio, mes1a12) => new Date(anio, mes1a12, 0).getDate();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const calcularFechaPagoTarjetaIso = (fechaIso, diaCorte, diaPago) => {
+        if (!fechaIso || !diaCorte || !diaPago) {
+            return null;
+        }
+        const partes = fechaIso.split('-').map((x) => parseInt(x, 10));
+        if (partes.length !== 3 || partes.some(Number.isNaN)) {
+            return null;
+        }
+        let anioCorte = partes[0];
+        let mesCorte = partes[1];
+        const diaRef = partes[2];
+        const diaCorteMesRef = Math.min(diaCorte, diasEnMes(anioCorte, mesCorte));
+        if (diaRef > diaCorteMesRef) {
+            mesCorte += 1;
+            if (mesCorte > 12) {
+                mesCorte = 1;
+                anioCorte += 1;
+            }
+        }
+        let anioPago = anioCorte;
+        let mesPago = diaPago > diaCorte ? mesCorte : mesCorte + 1;
+        if (mesPago > 12) {
+            mesPago = 1;
+            anioPago += 1;
+        }
+        const diaPagoReal = Math.min(diaPago, diasEnMes(anioPago, mesPago));
+        return `${anioPago}-${pad2(mesPago)}-${pad2(diaPagoReal)}`;
+    };
+    const formatearIsoMx = (iso) => {
+        const [a, m, d] = iso.split('-');
+        return `${d}/${m}/${a}`;
+    };
+
+    const cuentaMovSelect = document.getElementById('cuentaId');
+    const fechaMovInput = document.getElementById('fecha');
+    const labelFechaMov = document.getElementById('label-fecha');
+    const hintTarjetaMov = document.getElementById('fecha-pago-tarjeta-hint');
+
+    if (cuentaMovSelect && fechaMovInput && hintTarjetaMov) {
+        const actualizarAvisoTarjetaMov = () => {
+            const opt = cuentaMovSelect.options[cuentaMovSelect.selectedIndex];
+            const tipoMov = tipoInput ? tipoInput.value : 'GASTO';
+            const tipoCuenta = opt ? opt.getAttribute('data-tipo') : '';
+            const diaCorte = opt ? parseInt(opt.getAttribute('data-dia-corte') || '', 10) : NaN;
+            const diaPago = opt ? parseInt(opt.getAttribute('data-dia-pago') || '', 10) : NaN;
+
+            if (
+                tipoMov === 'GASTO' &&
+                tipoCuenta === 'CREDITO' &&
+                !Number.isNaN(diaCorte) &&
+                !Number.isNaN(diaPago)
+            ) {
+                const fechaPagoIso = calcularFechaPagoTarjetaIso(
+                    fechaMovInput.value,
+                    diaCorte,
+                    diaPago
+                );
+                if (labelFechaMov) {
+                    labelFechaMov.textContent = 'Fecha de compra';
+                }
+                if (fechaPagoIso) {
+                    hintTarjetaMov.textContent =
+                        'Se irá en automático a la fecha de pago de tu tarjeta: ' +
+                        formatearIsoMx(fechaPagoIso) +
+                        ' (corte día ' +
+                        diaCorte +
+                        ', pago día ' +
+                        diaPago +
+                        ').';
+                    hintTarjetaMov.classList.remove('hidden');
+                    return;
+                }
+            }
+            if (labelFechaMov) {
+                labelFechaMov.textContent = 'Fecha';
+            }
+            hintTarjetaMov.classList.add('hidden');
+        };
+
+        cuentaMovSelect.addEventListener('change', actualizarAvisoTarjetaMov);
+        fechaMovInput.addEventListener('change', actualizarAvisoTarjetaMov);
+        if (tipoInput) {
+            tipoInput.addEventListener('change', actualizarAvisoTarjetaMov);
+            tipoButtons.forEach((btn) => btn.addEventListener('click', actualizarAvisoTarjetaMov));
+        }
+        actualizarAvisoTarjetaMov();
+    }
+
+    const pagoCuentaSelect = document.getElementById('pago-cuenta');
+    const pagoFechaInput = document.getElementById('pago-fecha');
+    const pagoTarjetaHint = document.getElementById('pago-fecha-tarjeta-hint');
+
+    if (pagoCuentaSelect && pagoFechaInput) {
+        const ajustarFechaPagoPlan = () => {
+            const opt = pagoCuentaSelect.options[pagoCuentaSelect.selectedIndex];
+            const tipoCuenta = opt ? opt.getAttribute('data-tipo') : '';
+            const diaCorte = opt ? parseInt(opt.getAttribute('data-dia-corte') || '', 10) : NaN;
+            const diaPago = opt ? parseInt(opt.getAttribute('data-dia-pago') || '', 10) : NaN;
+
+            if (tipoCuenta === 'CREDITO' && !Number.isNaN(diaCorte) && !Number.isNaN(diaPago)) {
+                const hoyIso = new Date().toISOString().slice(0, 10);
+                const fechaPagoIso = calcularFechaPagoTarjetaIso(hoyIso, diaCorte, diaPago);
+                if (fechaPagoIso) {
+                    pagoFechaInput.value = fechaPagoIso;
+                    if (pagoTarjetaHint) {
+                        pagoTarjetaHint.textContent =
+                            'Ajustada en automático a la fecha de pago de tu tarjeta (' +
+                            formatearIsoMx(fechaPagoIso) +
+                            ').';
+                        pagoTarjetaHint.classList.remove('hidden');
+                    }
+                    return;
+                }
+            }
+            if (pagoTarjetaHint) {
+                pagoTarjetaHint.classList.add('hidden');
+            }
+        };
+
+        pagoCuentaSelect.addEventListener('change', ajustarFechaPagoPlan);
     }
 });

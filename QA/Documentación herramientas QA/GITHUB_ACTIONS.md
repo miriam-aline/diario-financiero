@@ -17,6 +17,7 @@
    - [3.5 `semgrep.yml` — Análisis estático de seguridad (SAST)](#35-semgrepyml--análisis-estático-de-seguridad-sast)
    - [3.6 `rbac-newman.yml` — Validación RBAC y CSRF con Postman/Newman](#36-rbac-newmanyml--validación-rbac-y-csrf-con-postmannewman)
    - [3.7 `calidad-frontend.yml` — ESLint y Prettier en recursos estáticos](#37-calidad-frontendyml--eslint-y-prettier-en-recursos-estáticos)
+   - [3.8 `k8s-audit.yml` — Validación YAML y seguridad Kubernetes (yamllint + Checkov)](#38-k8s-audityml--validación-yaml-y-seguridad-kubernetes-yamllint--checkov)
 4. [Secretos requeridos en GitHub](#4-secretos-requeridos-en-github)
 5. [Observaciones técnicas y mantenimiento](#5-observaciones-técnicas-y-mantenimiento)
 
@@ -24,7 +25,7 @@
 
 ## 1. Mapa general de workflows
 
-El repositorio cuenta con **7 workflows independientes**, separados por responsabilidad para mantener ejecuciones rápidas, aislar secretos y permitir reintentos o ejecuciones manuales selectivas:
+El repositorio cuenta con **8 workflows independientes**, separados por responsabilidad para mantener ejecuciones rápidas, aislar secretos y permitir reintentos o ejecuciones manuales selectivas:
 
 | Archivo | Nombre | Disparadores (`on`) | Permisos | Concurrencia | Artefactos generados |
 |---|---|---|---|---|---|
@@ -32,6 +33,7 @@ El repositorio cuenta con **7 workflows independientes**, separados por responsa
 | [`openapi-diff.yml`](../../.github/workflows/openapi-diff.yml) | `openapi-diff` | `pull_request` (`main`), `workflow_dispatch` | `contents: read` | Sí | `openapi-qa-reports` (retención: 30 días) |
 | [`rbac-newman.yml`](../../.github/workflows/rbac-newman.yml) | `rbac-newman` | `pull_request` (`main`), `workflow_dispatch` | `contents: read` | Sí | `rbac-newman-report` (retención: 30 días) |
 | [`calidad-frontend.yml`](../../.github/workflows/calidad-frontend.yml) | `calidad-frontend` | `pull_request`, `workflow_dispatch` | `contents: read` | Sí | Logs de ESLint y Prettier |
+| [`k8s-audit.yml`](../../.github/workflows/k8s-audit.yml) | `k8s-audit` | `pull_request`, `workflow_dispatch` | `contents: read` | Sí | `k8s-audit-report` (retención: 30 días) |
 | [`dependencias.yml`](../../.github/workflows/dependencias.yml) | `dependencias` | `schedule` (`0 12 * * 1`), `workflow_dispatch` | `contents: read` | Sí | `dependency-check-report` |
 | [`gitleaks.yml`](../../.github/workflows/gitleaks.yml) | `gitleaks` | `pull_request`, `workflow_dispatch` | `contents: read` | No | Resumen en Security/Logs de GitHub |
 | [`semgrep.yml`](../../.github/workflows/semgrep.yml) | `semgrep` | `pull_request`, `workflow_dispatch` | `contents: read` | No | Resultados enviados a Semgrep / Logs |
@@ -44,6 +46,7 @@ flowchart TD
     EV -->|"PR a main, manual"| OAS["openapi-diff.yml (SpringDoc /v3/api-docs + OASDiff v1.43.0)"]
     EV -->|"PR a main, manual"| RBAC["rbac-newman.yml (Spring profile qa + Newman v6.2.3)"]
     EV -->|"PR, manual"| FE["calidad-frontend.yml (ESLint + Prettier)"]
+    EV -->|"PR, manual"| K8S["k8s-audit.yml (yamllint + Checkov)"]
     EV -->|"PR, manual"| GIT["gitleaks.yml (Escaneo de secretos en historial)"]
     EV -->|"PR, manual"| SEM["semgrep.yml (SAST con Semgrep CI)"]
     EV -->|"Lunes 12:00 UTC, manual"| DEP["dependencias.yml (OWASP Dependency-Check + FOSSA)"]
@@ -51,6 +54,7 @@ flowchart TD
     CI --> ART1["Artefactos: cyclonedx-sbom, jacoco-report, reportes-ci"]
     OAS --> ART2["Artefacto: openapi-qa-reports (30 dias)"]
     RBAC --> ART4["Artefacto: rbac-newman-report (30 dias)"]
+    K8S --> ART5["Artefacto: k8s-audit-report (30 dias)"]
     DEP --> ART3["Artefacto: dependency-check-report"]
 ```
 
@@ -212,6 +216,18 @@ sequenceDiagram
   1. Configura **Node.js 22** (`actions/setup-node@v4`) con caché `npm`.
   2. Instala dependencias exactas mediante `npm ci` (requiere `package-lock.json` versionado).
   3. Ejecuta `npm run lint` (ESLint) y `npm run format:check` (Prettier).
+
+---
+
+### 3.8 `k8s-audit.yml` — Validación YAML y seguridad Kubernetes (yamllint + Checkov)
+
+- **Archivo:** [`.github/workflows/k8s-audit.yml`](../../.github/workflows/k8s-audit.yml)
+- **Disparadores:** `pull_request` y `workflow_dispatch`.
+- **Flujo detallado:**
+  1. Configura **Python 3.12** (`actions/setup-python@v5`) con caché `pip` sobre `QA/k8s/requirements.txt`.
+  2. Instala `yamllint==1.38.0` y `checkov==3.4.15`.
+  3. Ejecuta `python QA/k8s/generar-reporte-k8s.py` para validar los manifiestos de `k8s/`, generar `QA/k8s/reports/k8s-audit.html` + `QA/k8s/reports/checkov-junit.xml` y fallar si detecta errores.
+  4. Publica un resumen en `$GITHUB_STEP_SUMMARY` y sube `k8s-audit-report` con retención de **30 días** (`if: always()`).
 
 ---
 

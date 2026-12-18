@@ -10,22 +10,24 @@
         <header th:replace="~{fragments/layout :: mobilebar('Inicio')}"></header>
 
         <main class="main-content">
-            <!-- Hero de bienvenida estético lila-rosa -->
+            <!-- Bienvenida cálida y directa -->
             <section class="hero-banner" aria-label="Bienvenida">
                 <div class="hero-copy">
-                    <span class="hero-kicker" th:text="${etiquetaMes + ' · Pesos mexicanos (MXN)'}"></span>
-                    <h1 class="hero-title">Tu diario financiero personal</h1>
-                    <p class="hero-subtitle">Controla tus gastos, presupuestos, tarjetas y reflexiones en un espacio claro y tuyo.</p>
+                    <span class="hero-kicker"
+                          th:text="${planQuincena != null ? planQuincena.periodo.etiqueta() : etiquetaMes}"></span>
+                    <h1 class="hero-title">Hola, así va tu dinero</h1>
+                    <p class="hero-subtitle">Revisa cuánto debes pagar esta quincena, anota tus gastos del día y mira al instante cuánto te queda libre.</p>
                 </div>
                 <div class="hero-actions">
-                    <a th:href="@{/movimientos/nuevo(tipo='GASTO')}" class="btn btn-hero-primary">+ Registrar gasto</a>
-                    <a th:href="@{/movimientos/nuevo(tipo='INGRESO')}" class="btn btn-hero-soft">+ Registrar ingreso</a>
+                    <a th:href="@{/plan}" class="btn btn-hero-primary">Ir a mi quincena y pagos</a>
+                    <a th:href="@{/movimientos/nuevo(tipo='GASTO')}" class="btn btn-hero-soft">+ Anotar gasto</a>
+                    <a th:href="@{/movimientos/nuevo(tipo='INGRESO')}" class="btn btn-hero-soft">+ Anotar ingreso</a>
                 </div>
             </section>
 
-            <!-- Avisos importantes -->
+            <!-- Avisos solo cuando realmente requieren tu atención -->
             <div th:if="${!#lists.isEmpty(alertasPago)}" class="alert alert-warning" role="alert">
-                <strong>Aviso de pago cercano en tarjetas:</strong>
+                <strong>Tarjeta por vencer pronto:</strong>
                 <ul class="alert-list">
                     <li th:each="alerta : ${alertasPago}">
                         <a th:href="@{/tarjetas}" class="alert-link" th:text="${alerta.nombreTarjeta}">Tarjeta</a>
@@ -36,15 +38,15 @@
             </div>
 
             <div th:if="${pendientesSinCategoria > 0}" class="alert alert-warning" role="status">
-                <span th:text="${'Tienes ' + pendientesSinCategoria + ' movimiento(s) en «Sin categoría» por clasificar. '}"></span>
-                <a th:href="@{/importacion/revision}" class="alert-link">Revisar ahora →</a>
+                <span th:text="${'Tienes ' + pendientesSinCategoria + ' movimiento(s) importados sin categoría. '}"></span>
+                <a th:href="@{/importacion/revision}" class="alert-link">Clasificarlos →</a>
             </div>
 
-            <!-- 4 KPIs con iconos -->
-            <section class="balance-grid" aria-label="Indicadores del mes">
+            <!-- 4 números clave de TU QUINCENA ACTUAL (lo que realmente importa día a día) -->
+            <section class="balance-grid" aria-label="Resumen de tu quincena actual" th:if="${planQuincena != null}">
                 <article class="card metric-card">
                     <div class="metric-top">
-                        <span class="metric-label">Balance del mes</span>
+                        <span class="metric-label">Mi total de la quincena</span>
                         <span class="metric-icon metric-icon-lilac" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
@@ -52,29 +54,31 @@
                         </span>
                     </div>
                     <strong class="metric-value"
-                            th:classappend="${balanceMes.balance.signum() >= 0} ? ' metric-income' : ' metric-expense'"
-                            th:text="${'$' + #numbers.formatDecimal(balanceMes.balance, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
-                    <span class="metric-sub" th:text="${totalMovimientosMes + ' movimiento(s) este mes'}"></span>
+                            th:text="${'$' + #numbers.formatDecimal(planQuincena.totalDisponiblePeriodo, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+                    <span class="metric-sub">
+                        <a th:href="@{/plan}" class="btn-link">Cambiar mi total →</a>
+                    </span>
                 </article>
 
                 <article class="card metric-card">
                     <div class="metric-top">
-                        <span class="metric-label">Ingresos</span>
-                        <span class="metric-icon metric-icon-green" aria-hidden="true">
+                        <span class="metric-label">Por pagar esta quincena</span>
+                        <span class="metric-icon metric-icon-amber" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
-                                <polyline points="17 6 23 6 23 12"/>
+                                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                                <line x1="3" y1="10" x2="21" y2="10"/>
                             </svg>
                         </span>
                     </div>
-                    <strong class="metric-value metric-income"
-                            th:text="${'$' + #numbers.formatDecimal(balanceMes.totalIngresos, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
-                    <span class="metric-sub" th:text="${etiquetaMes}"></span>
+                    <strong class="metric-value metric-expense"
+                            th:text="${'$' + #numbers.formatDecimal(planQuincena.porPagarPendiente, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+                    <span class="metric-sub" th:text="${planQuincena.cantidadPendientesPeriodo + ' pago(s) pendiente(s)'}"></span>
                 </article>
 
                 <article class="card metric-card">
                     <div class="metric-top">
-                        <span class="metric-label">Gastos</span>
+                        <span class="metric-label">Ya gastado / pagado</span>
                         <span class="metric-icon metric-icon-red" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
@@ -82,46 +86,75 @@
                             </svg>
                         </span>
                     </div>
-                    <strong class="metric-value metric-expense"
-                            th:text="${'$' + #numbers.formatDecimal(balanceMes.totalGastos, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
-                    <span class="metric-sub" th:if="${presupuestosResumen.porcentajeAvanceGlobal != null}"
-                          th:text="${presupuestosResumen.porcentajeAvanceGlobal + ' % de tu presupuesto'}"></span>
-                    <span class="metric-sub" th:if="${presupuestosResumen.porcentajeAvanceGlobal == null}">Sin presupuesto definido aún</span>
+                    <strong class="metric-value"
+                            th:text="${'$' + #numbers.formatDecimal(planQuincena.yaGastadoYPagado, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+                    <span class="metric-sub">En lo que va de la quincena</span>
                 </article>
 
-                <article class="card metric-card">
+                <article class="card metric-card plan-free-card">
                     <div class="metric-top">
-                        <span class="metric-label">Tarjetas y MSI</span>
-                        <span class="metric-icon metric-icon-rose" aria-hidden="true">
+                        <span class="metric-label">Disponible libre para ti</span>
+                        <span class="metric-icon metric-icon-green" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                <path d="M2 10h20"/>
+                                <path d="M20 6 9 17l-5-5"/>
                             </svg>
                         </span>
                     </div>
                     <strong class="metric-value"
-                            th:text="${'$' + #numbers.formatDecimal(totalProximoCorte, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
-                    <span class="metric-sub"
-                          th:text="${totalTarjetas + ' tarjeta(s) · MSI mes: $' + #numbers.formatDecimal(compromisoMsi, 1, 'COMMA', 2, 'POINT')}"></span>
+                            th:classappend="${planQuincena.disponibleLibre.signum() >= 0} ? ' metric-income' : ' metric-expense'"
+                            th:text="${'$' + #numbers.formatDecimal(planQuincena.disponibleLibre, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+                    <span class="metric-sub">Descontando gastos y próximos pagos</span>
                 </article>
             </section>
 
-            <!-- Contenido en 2 columnas equilibradas -->
+            <!-- Solo 2 bloques limpios y enfocados -->
             <div class="dashboard-grid">
+                <!-- Columna 1: Próximos pagos de la quincena -->
+                <div class="dashboard-col">
+                    <section class="card section-card" aria-labelledby="titulo-inicio-plan">
+                        <div class="section-header">
+                            <div>
+                                <h2 id="titulo-inicio-plan">Tu quincena actual y próximos pagos</h2>
+                                <span class="section-hint">Recibos, tarjetas, pagos fijos y MSI pendientes</span>
+                            </div>
+                            <a th:href="@{/plan}" class="btn-link">Ver todos o agregar →</a>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(proximosPagosQuincena)}" class="empty-state">
+                            <p>No tienes pagos pendientes anotados para esta quincena.</p>
+                            <div class="form-actions form-actions-center">
+                                <a th:href="@{/plan}" class="btn btn-primary btn-sm">+ Configurar mi total y próximos pagos</a>
+                            </div>
+                        </div>
+
+                        <ul class="day-movements day-movements-plain" th:if="${!#lists.isEmpty(proximosPagosQuincena)}">
+                            <li class="day-movement-item" th:each="pago : ${proximosPagosQuincena}">
+                                <span class="text-muted nowrap" th:text="${#temporals.format(pago.fecha, 'dd/MM')}"></span>
+                                <span class="mov-desc" th:text="${pago.descripcion}"></span>
+                                <span class="tag" th:text="${pago.origen.etiqueta}"></span>
+                                <span class="mov-amount text-expense"
+                                      th:text="${'$' + #numbers.formatDecimal(pago.monto, 1, 'COMMA', 2, 'POINT')}"></span>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+
+                <!-- Columna 2: Últimos gastos e ingresos -->
                 <div class="dashboard-col">
                     <section class="card section-card" aria-labelledby="titulo-ultimos">
                         <div class="section-header">
                             <div>
-                                <h2 id="titulo-ultimos">Últimos movimientos del mes</h2>
-                                <span class="section-hint">Vista rápida de tus registros recientes</span>
+                                <h2 id="titulo-ultimos">Últimos gastos e ingresos</h2>
+                                <span class="section-hint"
+                                      th:text="${etiquetaMes + ' · Gastado en el mes: $' + #numbers.formatDecimal(balanceMes.totalGastos, 1, 'COMMA', 2, 'POINT')}"></span>
                             </div>
-                            <a th:href="@{/movimientos}" class="btn-link">Ver y editar todos →</a>
+                            <a th:href="@{/movimientos}" class="btn-link">Historial →</a>
                         </div>
 
                         <div th:if="${#lists.isEmpty(ultimosMovimientos)}" class="empty-state">
-                            <p>Aún no tienes movimientos registrados en este mes.</p>
+                            <p>Aún no anotas movimientos este mes.</p>
                             <div class="form-actions form-actions-center">
-                                <a th:href="@{/movimientos/nuevo}" class="btn btn-primary btn-sm">+ Registrar primero</a>
+                                <a th:href="@{/movimientos/nuevo}" class="btn btn-soft btn-sm">+ Anotar primer movimiento</a>
                             </div>
                         </div>
 
@@ -135,110 +168,6 @@
                                       th:text="${(mov.tipo.name() == 'INGRESO' ? '+' : '-') + '$' + #numbers.formatDecimal(mov.monto, 1, 'COMMA', 2, 'POINT')}"></span>
                             </li>
                         </ul>
-                    </section>
-
-                    <section class="card section-card" aria-labelledby="titulo-accesos">
-                        <div class="section-header">
-                            <h2 id="titulo-accesos">Explora tus herramientas</h2>
-                        </div>
-                        <div class="quick-links-grid">
-                            <a th:href="@{/graficas}" class="quick-tile">
-                                <span class="metric-icon metric-icon-lilac" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M3 3v18h18M7 16l4-5 4 3 5-7"/>
-                                    </svg>
-                                </span>
-                                <div class="quick-tile-copy">
-                                    <strong>Gráficas</strong>
-                                    <span>Dona, barras y avance</span>
-                                </div>
-                            </a>
-                            <a th:href="@{/tarjetas}" class="quick-tile">
-                                <span class="metric-icon metric-icon-rose" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
-                                    </svg>
-                                </span>
-                                <div class="quick-tile-copy">
-                                    <strong>Tarjetas</strong>
-                                    <span>Cortes y ciclos</span>
-                                </div>
-                            </a>
-                            <a th:href="@{/recurrentes}" class="quick-tile">
-                                <span class="metric-icon metric-icon-amber" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
-                                        <path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-                                    </svg>
-                                </span>
-                                <div class="quick-tile-copy">
-                                    <strong>Recurrentes / MSI</strong>
-                                    <span>Fijos y plazos</span>
-                                </div>
-                            </a>
-                            <a th:href="@{/importacion}" class="quick-tile">
-                                <span class="metric-icon metric-icon-blue" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-                                    </svg>
-                                </span>
-                                <div class="quick-tile-copy">
-                                    <strong>Importar CSV</strong>
-                                    <span>Extracto bancario</span>
-                                </div>
-                            </a>
-                        </div>
-                    </section>
-                </div>
-
-                <div class="dashboard-col">
-                    <section class="card section-card" aria-labelledby="titulo-inicio-presupuestos">
-                        <div class="section-header">
-                            <h2 id="titulo-inicio-presupuestos">Presupuestos del mes</h2>
-                            <a th:href="@{/presupuestos}" class="btn-link">Configurar →</a>
-                        </div>
-
-                        <div th:if="${#lists.isEmpty(presupuestosDestacados)}" class="empty-state">
-                            <p>Todavía no defines topes mensuales.</p>
-                            <a th:href="@{/presupuestos}" class="btn btn-soft btn-sm">Definir presupuestos</a>
-                        </div>
-
-                        <div class="mini-budget-list" th:if="${!#lists.isEmpty(presupuestosDestacados)}">
-                            <div class="mini-budget-item" th:each="item : ${presupuestosDestacados}">
-                                <div class="mini-budget-top">
-                                    <strong th:text="${item.categoriaNombre}"></strong>
-                                    <span class="status-badge"
-                                          th:classappend="${' status-' + item.estado.name().toLowerCase()}"
-                                          th:text="${item.porcentajeAvance + ' %'}"></span>
-                                </div>
-                                <progress class="budget-progress"
-                                          th:classappend="${' progress-' + item.estado.name().toLowerCase()}"
-                                          max="100"
-                                          th:value="${item.porcentajeBarra}"></progress>
-                                <span class="metric-sub"
-                                      th:text="${'$' + #numbers.formatDecimal(item.gastadoMes, 1, 'COMMA', 2, 'POINT') + ' de $' + #numbers.formatDecimal(item.presupuestoMensual, 1, 'COMMA', 2, 'POINT') + ' MXN'}"></span>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="card section-card" aria-labelledby="titulo-inicio-diario">
-                        <div class="section-header">
-                            <h2 id="titulo-inicio-diario">Tu diario de hoy</h2>
-                            <a th:href="@{/diario}" class="btn-link" th:text="${notaHoy != null ? 'Editar →' : 'Escribir →'}"></a>
-                        </div>
-
-                        <div class="note-box" th:if="${notaHoy != null}">
-                            <div class="note-meta" th:if="${notaHoy.estadoDeAnimo != null}">
-                                <span class="mood-badge" th:text="${'Ánimo: ' + notaHoy.etiquetaAnimo()}"></span>
-                            </div>
-                            <p class="note-text" th:text="${notaHoy.nota}"></p>
-                        </div>
-
-                        <div th:if="${notaHoy == null}" class="empty-state">
-                            <p>Aún no escribes tu reflexión financiera de hoy.</p>
-                            <a th:href="@{/diario}" class="btn btn-soft btn-sm">Escribir nota de hoy</a>
-                        </div>
                     </section>
                 </div>
             </div>

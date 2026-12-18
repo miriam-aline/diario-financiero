@@ -122,7 +122,7 @@ class RecurrentesYMsiControllerTest {
     void accionesMsi() throws Exception {
         mockMvc.perform(post("/recurrentes/msi")
                         .param("descripcion", "Laptop")
-                        .param("montoTotal", "12000.00")
+                        .param("montoMensualidad", "2000.00")
                         .param("numeroMensualidades", "6")
                         .param("mensualidadesPagadas", "0")
                         .param("cuentaId", "2")
@@ -137,7 +137,7 @@ class RecurrentesYMsiControllerTest {
 
         mockMvc.perform(post("/recurrentes/msi/4/editar")
                         .param("descripcion", "Laptop Pro")
-                        .param("montoTotal", "15000.00")
+                        .param("montoMensualidad", "1250.00")
                         .param("numeroMensualidades", "12")
                         .param("mensualidadesPagadas", "2")
                         .param("cuentaId", "2")
@@ -154,7 +154,7 @@ class RecurrentesYMsiControllerTest {
 
         mockMvc.perform(post("/recurrentes/msi/4/editar")
                         .param("descripcion", "Laptop")
-                        .param("montoTotal", "1000.00")
+                        .param("montoMensualidad", "200.00")
                         .param("numeroMensualidades", "6")
                         .param("mensualidadesPagadas", "8")
                         .param("cuentaId", "2")
@@ -165,10 +165,10 @@ class RecurrentesYMsiControllerTest {
                 .andExpect(flash().attribute("mensajeError", "Las mensualidades pagadas deben estar entre 0 y 6"));
 
         doThrow(new RecursoNoEncontradoException("No existe"))
-                .when(compraMSIService).actualizar(99L, "Laptop", new BigDecimal("1000.00"), 6, 0, 2L, null, LocalDate.of(2026, 6, 1));
+                .when(compraMSIService).actualizar(99L, "Laptop", new BigDecimal("1200.00"), 6, 0, 2L, null, LocalDate.of(2026, 6, 1));
         mockMvc.perform(post("/recurrentes/msi/99/editar")
                         .param("descripcion", "Laptop")
-                        .param("montoTotal", "1000.00")
+                        .param("montoMensualidad", "200.00")
                         .param("numeroMensualidades", "6")
                         .param("mensualidadesPagadas", "0")
                         .param("cuentaId", "2")

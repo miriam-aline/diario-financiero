@@ -1,8 +1,9 @@
-# Build Maven y dependencias Node de herramientas QA/frontend
+# Build Maven, dependencias Node y entornos virtuales Python QA
 target/
 node_modules/
+.venv/
+venv/
 !.mvn/wrapper/maven-wrapper.jar
-node_modules/
 
 # Base de datos local y datos reales del usuario
 data/

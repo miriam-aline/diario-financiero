@@ -37,11 +37,20 @@ class PeriodoTest {
         }
 
         @Test
-        @DisplayName("Debe crear el periodo actual usando el YearMonth actual")
+        @DisplayName("Debe crear el periodo actual usando el YearMonth actual y resolver la quincena actual")
         void periodoActual() {
             YearMonth ahora = YearMonth.now();
             Periodo actual = Periodo.actual(TipoPeriodo.MES);
             assertEquals(Periodo.de(ahora, TipoPeriodo.MES), actual);
+
+            assertEquals(
+                    Periodo.de(YearMonth.of(2026, 12), TipoPeriodo.PRIMERA_QUINCENA),
+                    Periodo.quincenaActual(LocalDate.of(2026, 12, 15))
+            );
+            assertEquals(
+                    Periodo.de(YearMonth.of(2026, 12), TipoPeriodo.SEGUNDA_QUINCENA),
+                    Periodo.quincenaActual(LocalDate.of(2026, 12, 16))
+            );
         }
 
         @Test

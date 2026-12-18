@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mi Plan y Próximos Pagos')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: mobilebar('Mi Plan y Pagos')}"></header>
+
+        <main class="main-content">
+            <nav th:replace="~{fragments/layout :: hubPagos}"></nav>
+
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Mi Plan y Próximos Pagos</h1>
+                    <p class="page-subtitle">Pon tu total de la quincena o del mes, registra lo que debes pagar y mira cuánto te queda disponible</p>
+                </div>
+                <div class="page-actions">
+                    <a th:href="@{/recurrentes}" class="btn btn-ghost btn-sm">Ver recurrentes y MSI</a>
+                    <a th:href="@{/movimientos/nuevo(tipo='GASTO')}" class="btn btn-primary btn-sm">+ Registrar gasto diario</a>
+                </div>
+            </div>
+
+            <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
+            <div th:if="${mensajeError}" class="alert alert-error" role="alert" th:text="${mensajeError}"></div>
+
+            <!-- Alerta si hay pagos pendientes olvidados de quincenas anteriores -->
+            <div th:if="${!#lists.isEmpty(resumen.pagosAtrasadosAnteriores)}" class="alert alert-warning" role="alert">
+                <strong th:text="${'Tienes ' + #lists.size(resumen.pagosAtrasadosAnteriores) + ' pago(s) pendiente(s) de fechas anteriores ($' + #numbers.formatDecimal(resumen.totalAtrasadoAnterior, 1, 'COMMA', 2, 'POINT') + ' MXN):'}"></strong>
+                <ul class="alert-list">
+                    <li th:each="atr : ${resumen.pagosAtrasadosAnteriores}">
+                        <span th:text="${atr.descripcion + ' · venció el ' + #temporals.format(atr.fechaVencimiento, 'dd/MM/yyyy') + ' · $' + #numbers.formatDecimal(atr.monto, 1, 'COMMA', 2, 'POINT') + ' MXN '}"></span>
+                        <form th:action="@{/plan/pagos/{id}/pagar(id=${atr.id})}" method="post" class="inline-form">
+                            <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                            <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                            <input type="hidden" name="crearMovimiento" value="true">
+                            <button type="submit" class="btn-link">Marcar pagado ahora</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Selector de Quincena / Mes -->
+            <section class="card section-card period-card" aria-label="Selector de quincena o mes">
+                <div class="period-top">
+                    <div class="period-heading">
+                        <h2 class="period-title" th:text="${periodoActivo.etiqueta()}"></h2>
+                        <span class="section-hint"
+                              th:text="${'Del ' + #temporals.format(periodoActivo.desde, 'dd/MM/yyyy') + ' al ' + #temporals.format(periodoActivo.hasta, 'dd/MM/yyyy')}"></span>
+                    </div>
+
+                    <div class="period-nav">
+                        <a class="btn btn-ghost btn-sm"
+                           th:href="@{/plan(mes=${periodoAnterior.mes}, tipoPeriodo=${periodoAnterior.tipo})}">
+                            ← Anterior
+                        </a>
+                        <a class="btn btn-ghost btn-sm"
+                           th:href="@{/plan(mes=${periodoSiguiente.mes}, tipoPeriodo=${periodoSiguiente.tipo})}">
+                            Siguiente →
+                        </a>
+                    </div>
+                </div>
+
+                <div class="period-controls">
+                    <div class="segmented" role="group" aria-label="Tipo de periodo">
+                        <a th:each="tp : ${tiposPeriodo}"
+                           class="segmented-btn"
+                           th:classappend="${periodoActivo.tipo == tp} ? ' active' : ''"
+                           th:href="@{/plan(mes=${mesSeleccionado}, tipoPeriodo=${tp})}"
+                           th:text="${tp.etiqueta}"></a>
+                    </div>
+
+                    <form th:action="@{/plan}" method="get" class="month-picker-form">
+                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                        <label for="plan-selector-mes" class="sr-only">Mes</label>
+                        <input id="plan-selector-mes" type="month" name="mes" th:value="${mesSeleccionado}">
+                        <button type="submit" class="btn btn-ghost btn-sm">Ir</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 4 KPIs claros: Mi Total | Por pagar | Ya gastado | Disponible libre -->
+            <section class="balance-grid" aria-label="Resumen de tu dinero en este periodo">
+                <article class="card metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Mi total del periodo</span>
+                        <span class="metric-icon metric-icon-lilac" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <strong class="metric-value"
+                            th:text="${'$' + #numbers.formatDecimal(resumen.totalDisponiblePeriodo, 1, 'COMMA', 2, 'POINT') + ' MXN'}">$0.00</strong>
+                    <span class="metric-sub" th:text="${resumen.origenTotal}"></span>
+                </article>
+
+                <article class="card metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Próximos pagos (por pagar)</span>
+                        <span class="metric-icon metric-icon-amber" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                <line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/>
+                                <line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <strong class="metric-value metric-expense"
+                            th:text="${'$' + #numbers.formatDecimal(resumen.porPagarPendiente, 1, 'COMMA', 2, 'POINT') + ' MXN'}">$0.00</strong>
+                    <span class="metric-sub" th:text="${resumen.cantidadPendientesPeriodo + ' pago(s) pendiente(s) en este periodo'}"></span>
+                </article>
+
+                <article class="card metric-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Ya gastado / pagado</span>
+                        <span class="metric-icon metric-icon-red" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                                <polyline points="17 18 23 18 23 12"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <strong class="metric-value"
+                            th:text="${'$' + #numbers.formatDecimal(resumen.yaGastadoYPagado, 1, 'COMMA', 2, 'POINT') + ' MXN'}">$0.00</strong>
+                    <span class="metric-sub">Gastos diarios y pagos ya cubiertos</span>
+                </article>
+
+                <article class="card metric-card plan-free-card">
+                    <div class="metric-top">
+                        <span class="metric-label">Disponible libre para ti</span>
+                        <span class="metric-icon metric-icon-green" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 6 9 17l-5-5"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <strong class="metric-value"
+                            th:classappend="${resumen.disponibleLibre.signum() >= 0} ? ' metric-income' : ' metric-expense'"
+                            th:text="${'$' + #numbers.formatDecimal(resumen.disponibleLibre, 1, 'COMMA', 2, 'POINT') + ' MXN'}">$0.00</strong>
+                    <span class="metric-sub">Total − Ya gastado − Por pagar</span>
+                </article>
+            </section>
+
+            <!-- Paso 1: Configurar mi total de la quincena / mes -->
+            <section class="card section-card" aria-labelledby="titulo-mi-total">
+                <div class="section-header">
+                    <div>
+                        <h2 id="titulo-mi-total" th:text="${'Tu dinero total para ' + periodoActivo.etiqueta()}"></h2>
+                        <span class="section-hint">Escribe cuánto cobras o con cuánto dinero cuentas en este periodo para calcular lo que te queda libre</span>
+                    </div>
+                </div>
+
+                <form th:action="@{/plan/monto-disponible}" method="post" class="plan-total-form">
+                    <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                    <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+
+                    <div class="field plan-total-field">
+                        <label for="input-monto-disponible">Mi total disponible en este periodo (MXN)</label>
+                        <input id="input-monto-disponible"
+                               type="number"
+                               name="montoDisponible"
+                               step="0.01"
+                               min="0"
+                               placeholder="Ej. 10000.00"
+                               th:value="${resumen.montoBaseFijado != null ? resumen.montoBaseFijado : (resumen.totalDisponiblePeriodo.signum() > 0 ? resumen.totalDisponiblePeriodo : '')}">
+                    </div>
+
+                    <div class="plan-total-actions">
+                        <button type="submit" class="btn btn-primary">Guardar mi total</button>
+                        <button type="submit"
+                                th:if="${resumen.montoBaseFijado != null}"
+                                name="montoDisponible"
+                                value=""
+                                class="btn btn-ghost">
+                            Usar ingresos registrados (<span th:text="${'$' + #numbers.formatDecimal(resumen.ingresosRegistrados, 1, 'COMMA', 2, 'POINT')}"></span>)
+                        </button>
+                    </div>
+                </form>
+
+                <div class="plan-progress-wrap" th:if="${resumen.totalDisponiblePeriodo.signum() > 0 or resumen.totalComprometido.signum() > 0}">
+                    <div class="progress-meta">
+                        <span th:text="${'Comprometido (gastado + por pagar): $' + #numbers.formatDecimal(resumen.totalComprometido, 1, 'COMMA', 2, 'POINT') + ' MXN (' + resumen.porcentajeComprometido + ' %)'}"></span>
+                        <span th:text="${resumen.disponibleLibre.signum() >= 0 ? 'Te quedan libres: $' + #numbers.formatDecimal(resumen.disponibleLibre, 1, 'COMMA', 2, 'POINT') + ' MXN' : 'Te faltan: $' + #numbers.formatDecimal(resumen.disponibleLibre.abs(), 1, 'COMMA', 2, 'POINT') + ' MXN'}"></span>
+                    </div>
+                    <progress class="budget-progress"
+                              th:classappend="${resumen.disponibleLibre.signum() < 0 ? ' progress-excedido' : (resumen.porcentajeComprometido >= 80 ? ' progress-aviso' : ' progress-normal')}"
+                              max="100"
+                              th:value="${resumen.porcentajeComprometido}"></progress>
+                </div>
+            </section>
+
+            <!-- Paso 2: Próximos pagos del periodo -->
+            <section class="card section-card" aria-labelledby="titulo-proximos-pagos">
+                <div class="section-header">
+                    <div>
+                        <h2 id="titulo-proximos-pagos">Próximos pagos de este periodo</h2>
+                        <span class="section-hint">Incluye los pagos que anotes aquí más tus recurrentes fijos y cuotas a MSI que caen en estas fechas</span>
+                    </div>
+                </div>
+
+                <details class="edit-card-details msi-create-details"
+                         th:open="${#lists.isEmpty(resumen.compromisosPeriodo) or #fields.hasErrors('pagoForm.*')}">
+                    <summary>+ Anotar un próximo pago (luz, tarjeta, colegiatura, deuda...)</summary>
+                    <form th:action="@{/plan/pagos}" th:object="${pagoForm}" method="post" class="quick-form edit-card-form" novalidate>
+                        <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+
+                        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-error" role="alert">
+                            <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="field field-wide">
+                                <label for="pago-desc">¿Qué debes pagar?</label>
+                                <input id="pago-desc" type="text" maxlength="255"
+                                       placeholder="Ej. Recibo de luz, Tarjeta BBVA, Agua, Tanda, Dentista..."
+                                       th:field="*{descripcion}" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
+                            </div>
+                            <div class="field">
+                                <label for="pago-monto">Monto a pagar (MXN)</label>
+                                <input id="pago-monto" type="number" step="0.01" min="0.01" placeholder="Ej. 850.00"
+                                       th:field="*{monto}" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('monto')}" th:errors="*{monto}"></span>
+                            </div>
+                            <div class="field">
+                                <label for="pago-fecha">Fecha de pago</label>
+                                <input id="pago-fecha" type="date" th:field="*{fechaVencimiento}" required>
+                                <span id="pago-fecha-tarjeta-hint" class="field-hint hidden"></span>
+                                <span class="field-error" th:if="${#fields.hasErrors('fechaVencimiento')}" th:errors="*{fechaVencimiento}"></span>
+                            </div>
+                            <div class="field">
+                                <label for="pago-cuenta">Cuenta / Tarjeta</label>
+                                <select id="pago-cuenta" th:field="*{cuentaId}" required>
+                                    <option th:each="cta : ${cuentas}" th:value="${cta.id}"
+                                            th:attr="data-tipo=${cta.tipo.name()},
+                                                     data-dia-corte=${cta.diaCorte != null ? cta.diaCorte : ''},
+                                                     data-dia-pago=${cta.diaPago != null ? cta.diaPago : ''}"
+                                            th:text="${cta.nombre + ' (' + cta.tipo.etiqueta + ')'}"></option>
+                                </select>
+                                <span class="field-error" th:if="${#fields.hasErrors('cuentaId')}" th:errors="*{cuentaId}"></span>
+                            </div>
+                            <div class="field">
+                                <label for="pago-categoria">Categoría (opcional)</label>
+                                <select id="pago-categoria" th:field="*{categoriaId}">
+                                    <option value="">Sin categoría específica</option>
+                                    <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">+ Guardar próximo pago</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div th:if="${#lists.isEmpty(resumen.compromisosPeriodo)}" class="empty-state">
+                    <p>No tienes pagos próximos registrados en este periodo.</p>
+                    <p class="empty-hint">Anota arriba lo que tengas que pagar en esta quincena o mes para apartar ese dinero.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(resumen.compromisosPeriodo)}" class="table-wrapper rules-table-wrap">
+                    <table class="data-table responsive-table">
+                        <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Concepto</th>
+                            <th>Origen</th>
+                            <th>Cuenta / Categoría</th>
+                            <th>Estado</th>
+                            <th class="col-amount">Monto</th>
+                            <th class="col-actions">Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${resumen.compromisosPeriodo}"
+                            th:classappend="${item.pagado} ? ' row-duplicate' : ''">
+                            <td class="nowrap" data-label="Fecha">
+                                <span th:text="${#temporals.format(item.fecha, 'dd/MM/yyyy')}"></span>
+                                <span class="status-badge status-excedido" th:if="${item.vencido}">Vencido</span>
+                            </td>
+                            <td class="mov-desc" data-label="Concepto" th:text="${item.descripcion}"></td>
+                            <td data-label="Origen">
+                                <span class="tag" th:text="${item.origen.etiqueta}"></span>
+                            </td>
+                            <td data-label="Cuenta">
+                                <span th:text="${item.cuentaNombre}"></span>
+                                <span class="text-muted" th:if="${item.categoriaNombre != null}"
+                                      th:text="${' · ' + item.categoriaNombre}"></span>
+                            </td>
+                            <td data-label="Estado">
+                                <span class="status-badge status-normal" th:if="${item.pagado}">Pagado</span>
+                                <span class="status-badge status-aviso" th:if="${!item.pagado}">Por pagar</span>
+                            </td>
+                            <td class="col-amount nowrap text-expense"
+                                data-label="Monto"
+                                th:text="${'$' + #numbers.formatDecimal(item.monto, 1, 'COMMA', 2, 'POINT') + ' MXN'}"></td>
+                            <td class="col-actions nowrap" data-label="Acciones">
+                                <!-- Acciones para PagoProgramado pendiente -->
+                                <th:block th:if="${item.origen.name() == 'PAGO_PROGRAMADO' and !item.pagado}">
+                                    <form th:action="@{/plan/pagos/{id}/pagar(id=${item.referenciaId})}" method="post" class="inline-form">
+                                        <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                                        <input type="hidden" name="crearMovimiento" value="true">
+                                        <button type="submit" class="btn btn-secondary btn-sm">✓ Pagado</button>
+                                    </form>
+                                    <button type="button"
+                                            class="btn-link js-pago-edit-trigger"
+                                            th:attr="data-action=@{/plan/pagos/{id}/editar(id=${item.referenciaId})},
+                                                     data-descripcion=${item.descripcion},
+                                                     data-monto=${item.monto},
+                                                     data-fecha=${#temporals.format(item.fecha, 'yyyy-MM-dd')},
+                                                     data-cuenta-id=${item.cuentaId},
+                                                     data-categoria-id=${item.categoriaId != null ? item.categoriaId : ''}">
+                                        Editar
+                                    </button>
+                                    <form th:action="@{/plan/pagos/{id}/eliminar(id=${item.referenciaId})}"
+                                          method="post" class="inline-form" th:attr="data-descripcion=${item.descripcion}">
+                                        <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                                        <button type="button" class="btn-link btn-danger js-delete-trigger">Borrar</button>
+                                    </form>
+                                </th:block>
+
+                                <!-- Acciones para PagoProgramado ya pagado -->
+                                <th:block th:if="${item.origen.name() == 'PAGO_PROGRAMADO' and item.pagado}">
+                                    <form th:action="@{/plan/pagos/{id}/desmarcar(id=${item.referenciaId})}" method="post" class="inline-form">
+                                        <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                                        <button type="submit" class="btn-link">Deshacer</button>
+                                    </form>
+                                    <form th:action="@{/plan/pagos/{id}/eliminar(id=${item.referenciaId})}"
+                                          method="post" class="inline-form" th:attr="data-descripcion=${item.descripcion}">
+                                        <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                                        <button type="button" class="btn-link btn-danger js-delete-trigger">Borrar</button>
+                                    </form>
+                                </th:block>
+
+                                <!-- Acción directa para la siguiente cuota MSI pendiente -->
+                                <th:block th:if="${item.origen.name() == 'MSI'}">
+                                    <form th:if="${item.accionableMsi}"
+                                          th:action="@{/plan/msi/{id}/pagar-cuota(id=${item.referenciaId})}"
+                                          method="post" class="inline-form">
+                                        <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                                        <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                                        <input type="hidden" name="crearMovimiento" value="true">
+                                        <button type="submit" class="btn btn-secondary btn-sm">✓ Pagar cuota</button>
+                                    </form>
+                                    <a th:if="${!item.accionableMsi}" th:href="@{/recurrentes}" class="btn-link">Ver MSI →</a>
+                                </th:block>
+
+                                <!-- Enlace para Recurrente -->
+                                <th:block th:if="${item.origen.name() == 'RECURRENTE'}">
+                                    <a th:href="@{/recurrentes}" class="btn-link">Automático →</a>
+                                </th:block>
+
+                                <!-- Enlace para Cargo de Tarjeta de Crédito diferido automáticamente -->
+                                <th:block th:if="${item.origen.name() == 'TARJETA_CREDITO'}">
+                                    <a th:href="@{/tarjetas}" class="btn-link">Ver tarjeta →</a>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <dialog id="confirm-delete-dialog" class="confirm-dialog" aria-labelledby="dialog-title">
+            <h3 id="dialog-title">Confirmar eliminación</h3>
+            <p id="dialog-message">¿Seguro que deseas eliminar este pago programado?</p>
+            <div class="dialog-actions">
+                <button type="button" id="dialog-cancel" class="btn btn-ghost">Cancelar</button>
+                <button type="button" id="dialog-confirm" class="btn btn-danger-solid">Eliminar</button>
+            </div>
+        </dialog>
+
+        <dialog id="edit-pago-dialog" class="confirm-dialog edit-dialog" aria-labelledby="edit-pago-dialog-title">
+            <div class="edit-dialog-header">
+                <div>
+                    <h3 id="edit-pago-dialog-title">Editar próximo pago</h3>
+                    <p class="edit-dialog-sub">Actualiza el monto, fecha o cuenta de este pago.</p>
+                </div>
+                <button type="button" id="edit-pago-close" class="icon-btn" aria-label="Cerrar ventana">✕</button>
+            </div>
+            <form id="edit-pago-form" th:action="@{/plan/pagos/0/editar}" method="post" class="quick-form">
+                <input type="hidden" name="mes" th:value="${mesSeleccionado}">
+                <input type="hidden" name="tipoPeriodo" th:value="${periodoActivo.tipo}">
+                <div class="form-grid">
+                    <div class="field field-wide">
+                        <label for="edit-pago-desc">¿Qué debes pagar?</label>
+                        <input id="edit-pago-desc" type="text" name="descripcion" maxlength="255" required>
+                    </div>
+                    <div class="field">
+                        <label for="edit-pago-monto">Monto a pagar (MXN)</label>
+                        <input id="edit-pago-monto" type="number" name="monto" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="field">
+                        <label for="edit-pago-fecha">Fecha de pago</label>
+                        <input id="edit-pago-fecha" type="date" name="fechaVencimiento" required>
+                    </div>
+                    <div class="field">
+                        <label for="edit-pago-cuenta">Cuenta / Tarjeta</label>
+                        <select id="edit-pago-cuenta" name="cuentaId" required>
+                            <option th:each="cta : ${cuentas}" th:value="${cta.id}"
+                                    th:text="${cta.nombre + ' (' + cta.tipo.etiqueta + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="edit-pago-categoria">Categoría (opcional)</label>
+                        <select id="edit-pago-categoria" name="categoriaId">
+                            <option value="">Sin categoría específica</option>
+                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="dialog-actions">
+                    <button type="button" id="edit-pago-cancel" class="btn btn-ghost">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </dialog>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+        <nav th:replace="~{fragments/layout :: bottomnav}"></nav>
+    </div>
+</div>
+</body>
+</html>

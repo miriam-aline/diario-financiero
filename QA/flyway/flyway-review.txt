@@ -1,0 +1,53 @@
+﻿=== FLYWAY INFO ===
+[INFO] Scanning for projects...
+[INFO] Loaded 24915 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] Loaded 24915 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[INFO] 
+[INFO] ---------------< com.diariofinanciero:diario-financiero >---------------
+[INFO] Building diario-financiero 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- flyway:12.11.0:info (default-cli) @ diario-financiero ---
+[INFO] Database: jdbc:h2:file:C:\Users\Administrador\Documents\diario-financiero/data/diario-financiero (H2 2.5)
+[WARNING] Using H2 2.5.252 which is newer than the version Flyway has been verified with. The latest verified version of H2 is 2.3.232.
+[INFO] Schema version: 6
+[INFO] 
+[INFO] +-----------+---------+-------------------+------+---------------------+---------+----------+
+| Category  | Version | Description       | Type | Installed On        | State   | Undoable |
++-----------+---------+-------------------+------+---------------------+---------+----------+
+| Versioned | 1       | esquema inicial   | SQL  | 2026-12-10 22:29:14 | Success | No       |
+| Versioned | 2       | catalogo inicial  | SQL  | 2026-12-10 22:29:15 | Success | No       |
+| Versioned | 3       | entrada diario    | SQL  | 2026-12-10 22:29:15 | Success | No       |
+| Versioned | 4       | regla categoria   | SQL  | 2026-12-10 22:29:15 | Success | No       |
+| Versioned | 5       | recurrentes y msi | SQL  | 2026-12-10 22:29:15 | Success | No       |
+| Versioned | 6       | create app users  | SQL  | 2026-12-10 22:29:15 | Success | No       |
++-----------+---------+-------------------+------+---------------------+---------+----------+
+
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  13.628 s
+[INFO] Finished at: 2026-12-16T13:51:30-06:00
+[INFO] ------------------------------------------------------------------------
+
+=== FLYWAY VALIDATE ===
+[INFO] Scanning for projects...
+[INFO] Loaded 24915 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] Loaded 24915 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[INFO] 
+[INFO] ---------------< com.diariofinanciero:diario-financiero >---------------
+[INFO] Building diario-financiero 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- flyway:12.11.0:validate (default-cli) @ diario-financiero ---
+[INFO] Database: jdbc:h2:file:C:\Users\Administrador\Documents\diario-financiero/data/diario-financiero (H2 2.5)
+[WARNING] Using H2 2.5.252 which is newer than the version Flyway has been verified with. The latest verified version of H2 is 2.3.232.
+[INFO] Successfully validated 6 migrations (execution time 00:00.240s)
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  14.059 s
+[INFO] Finished at: 2026-12-16T13:51:54-06:00
+[INFO] ------------------------------------------------------------------------

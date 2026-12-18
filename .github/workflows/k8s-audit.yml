@@ -1,0 +1,56 @@
+name: k8s-audit
+run-name: "K8s Manifests (yamllint + Checkov) #${{ github.run_number }} · ${{ github.event_name }}"
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k8s-qa:
+    name: Auditoría YAML y Seguridad K8s
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: QA/k8s/requirements.txt
+
+      - name: Instalar yamllint y Checkov
+        run: python -m pip install -r QA/k8s/requirements.txt
+
+      - name: Auditar manifiestos K8s y generar HTML + JUnit
+        id: audit
+        run: python QA/k8s/generar-reporte-k8s.py
+
+      - name: Publicar resumen en GitHub Actions
+        if: always()
+        run: |
+          echo "### ☸️ Auditoría K8s Manifests (yamllint + Checkov)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Artefactos generados:** \`k8s-audit.html\` (visual) y \`checkov-junit.xml\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f QA/k8s/reports/checkov-junit.xml ]; then
+            head -n 2 QA/k8s/reports/checkov-junit.xml | tail -n 1 >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+
+      - name: Subir reporte HTML y JUnit K8s
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k8s-audit-report
+          path: |
+            QA/k8s/reports/k8s-audit.html
+            QA/k8s/reports/checkov-junit.xml
+          retention-days: 30
+          if-no-files-found: warn

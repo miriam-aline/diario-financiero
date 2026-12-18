@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 
 public class CompraMSIForm {
@@ -17,10 +18,10 @@ public class CompraMSIForm {
     @Size(max = 255, message = "La descripción no puede superar 255 caracteres")
     private String descripcion;
 
-    @NotNull(message = "El monto total es obligatorio")
-    @DecimalMin(value = "0.01", message = "El monto total debe ser mayor que cero")
+    @NotNull(message = "El monto de cada mensualidad es obligatorio")
+    @DecimalMin(value = "0.01", message = "El monto de cada mensualidad debe ser mayor que cero")
     @Digits(integer = 15, fraction = 2, message = "El monto admite máximo 2 decimales")
-    private BigDecimal montoTotal;
+    private BigDecimal montoMensualidad;
 
     @NotNull(message = "El número de mensualidades es obligatorio")
     @Min(value = 2, message = "Debe ser al menos 2 mensualidades")
@@ -47,12 +48,25 @@ public class CompraMSIForm {
         this.descripcion = descripcion;
     }
 
-    public BigDecimal getMontoTotal() {
-        return montoTotal;
+    public BigDecimal getMontoMensualidad() {
+        return montoMensualidad;
     }
 
-    public void setMontoTotal(BigDecimal montoTotal) {
-        this.montoTotal = montoTotal;
+    public void setMontoMensualidad(BigDecimal montoMensualidad) {
+        this.montoMensualidad = montoMensualidad;
+    }
+
+    /**
+     * Monto total de la compra calculado como mensualidad × número de mensualidades.
+     * Devuelve null si falta alguno de los dos datos.
+     */
+    public BigDecimal calcularMontoTotal() {
+        if (montoMensualidad == null || numeroMensualidades == null) {
+            return null;
+        }
+        return montoMensualidad
+                .multiply(BigDecimal.valueOf(numeroMensualidades))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     public Integer getNumeroMensualidades() {

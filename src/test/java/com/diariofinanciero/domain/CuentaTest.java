@@ -4,9 +4,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CuentaTest {
 
@@ -116,6 +120,19 @@ class CuentaTest {
             assertThrows(IllegalArgumentException.class, () -> tarjeta.actualizarTarjetaCredito(" ", 10, 20));
             assertThrows(IllegalArgumentException.class, () -> tarjeta.actualizarTarjetaCredito("TC", 0, 20));
             assertThrows(IllegalArgumentException.class, () -> tarjeta.actualizarTarjetaCredito("TC", 10, 32));
+        }
+
+        @Test
+        @DisplayName("Debe calcular fecha de pago automática para compras con tarjeta de crédito")
+        void calcularFechaPagoTarjeta() {
+            Cuenta tarjeta = new Cuenta("BBVA", TipoCuenta.CREDITO, 15, 5);
+            assertTrue(tarjeta.esTarjetaConFechas());
+            assertEquals(LocalDate.of(2027, 1, 5), tarjeta.calcularFechaPagoTarjeta(LocalDate.of(2026, 12, 11)));
+            assertEquals(LocalDate.of(2027, 2, 5), tarjeta.calcularFechaPagoTarjeta(LocalDate.of(2026, 12, 16)));
+
+            Cuenta debito = new Cuenta("Débito", TipoCuenta.DEBITO);
+            assertFalse(debito.esTarjetaConFechas());
+            assertEquals(LocalDate.of(2026, 12, 11), debito.calcularFechaPagoTarjeta(LocalDate.of(2026, 12, 11)));
         }
     }
 }
