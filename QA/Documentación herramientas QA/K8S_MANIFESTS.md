@@ -93,9 +93,9 @@ Start-Process QA\k8s\reports\k8s-audit.html
 
 - **`yamllint`:** salida vacía con código de salida `0` indica que los 5 YAML cumplen sintaxis, indentación y formato.
 - **`checkov`:** reporta:
-  - `Passed checks: 90` — controles de seguridad Kubernetes cumplidos (usuario no-root, capacidades eliminadas, sistema de archivos raíz de solo lectura, `NetworkPolicy`, límites de recursos, probes, namespace dedicado, secretos montados como archivo, etc.).
-  - `Failed checks: 0` — sin hallazgos bloqueantes.
+  - **Sin fallos (`Failed checks: 0`)** — sin hallazgos bloqueantes en los recursos Kubernetes. Destacan unos ~30 controles que evalúan directamente la aplicación (usuario no-root/UID alto, sistema de archivos raíz de solo lectura, eliminación de capacidades y escalación de privilegios, límites de CPU/memoria, probes, perfil `seccomp`, secretos montados como archivo vía `configtree`, namespace distinto de `default` y existencia de `NetworkPolicy`). El resto de controles que Checkov suma como aprobados corresponden a componentes del clúster (API server, etcd, kubelet, audit-log) que pasan automáticamente porque el `Deployment` no los usa.
   - `Skipped checks: 1` — `CKV_K8S_43` (digest de imagen diferido al publicar en registry).
+  - *Nota sobre alcance:* las etiquetas Pod Security Standards (`restricted`) en `k8s/namespace.yaml` y los puertos específicos (`Ingress` `8080`, `Egress` `5432`/`53`) en `k8s/networkpolicy.yaml` están configurados en los manifiestos y revisados manualmente; Checkov únicamente comprueba que exista una `NetworkPolicy` asociada (`CKV2_K8S_6`).
 - **Si despliegas en un clúster real más adelante:** crea primero el secreto de base de datos sin guardarlo en Git:
 
 ```zsh

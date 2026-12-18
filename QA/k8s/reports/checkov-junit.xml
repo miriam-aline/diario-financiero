@@ -2,14 +2,14 @@
 <testsuites disabled="0" errors="0" failures="0" tests="91" time="0.0">
 	<testsuite disabled="0" errors="0" failures="0" name="kubernetes scan" skipped="1" tests="91" time="0">
 		<properties>
-			<property name="directory" value="['C:\\Users\\Administrador\\Documents\\diario-financiero\\k8s']"/>
+			<property name="directory" value="['C:\\Users\\MiriamAlineSolanoGue\\Documents\\diario-financiero\\k8s']"/>
 			<property name="add_check" value="False"/>
 			<property name="list" value="False"/>
 			<property name="output" value="['json', 'junitxml']"/>
-			<property name="output_file_path" value="console,C:\Users\Administrador\Documents\diario-financiero\QA\k8s\reports\checkov-junit.xml"/>
+			<property name="output_file_path" value="console,C:\Users\MiriamAlineSolanoGue\Documents\diario-financiero\QA\k8s\reports\checkov-junit.xml"/>
 			<property name="output_bc_ids" value="False"/>
 			<property name="include_all_checkov_policies" value="True"/>
-			<property name="quiet" value="True"/>
+			<property name="quiet" value="False"/>
 			<property name="compact" value="False"/>
 			<property name="framework" value="['kubernetes']"/>
 			<property name="skip_framework" value="[]"/>

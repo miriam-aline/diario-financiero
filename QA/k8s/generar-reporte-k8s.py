@@ -64,21 +64,30 @@ def run_yamllint(k8s_dir: Path, config_path: Path) -> dict:
     }
 
 
-def _rel_path(raw_path: str) -> str:
+def _rel_path(raw_path: str, k8s_dir: Path | None = None) -> str:
+    if not raw_path:
+        return "-"
     candidate = Path(raw_path)
     try:
         return candidate.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
     except ValueError:
-        return raw_path.lstrip("/\\").replace("\\", "/")
+        cleaned = raw_path.lstrip("/\\").replace("\\", "/")
+        if k8s_dir is not None:
+            under_k8s = k8s_dir / cleaned
+            if under_k8s.exists():
+                try:
+                    return under_k8s.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+                except ValueError:
+                    pass
+        return cleaned
 
 
 def _extract_json_payload(stdout_text: str) -> dict:
-    start_obj = stdout_text.find("{")
-    start_arr = stdout_text.find("[")
-    starts = [idx for idx in (start_obj, start_arr) if idx != -1]
+    decoder = json.JSONDecoder()
+    starts = [idx for idx in (stdout_text.find("{"), stdout_text.find("[")) if idx != -1]
     if not starts:
         raise ValueError("Checkov no devolvio salida JSON valida.")
-    payload = json.loads(stdout_text[min(starts) :])
+    payload, _ = decoder.raw_decode(stdout_text, min(starts))
     if isinstance(payload, list):
         for entry in payload:
             if isinstance(entry, dict) and entry.get("check_type") == "kubernetes":
@@ -88,7 +97,7 @@ def _extract_json_payload(stdout_text: str) -> dict:
 
 
 def run_checkov(k8s_dir: Path, junit_path: Path) -> dict:
-    """Ejecuta Checkov (Kubernetes) generando JUnit XML y devolviendo JSON."""
+    """Ejecuta Checkov (Kubernetes) generando JUnit XML y devolviendo JSON completo."""
     junit_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable,
@@ -99,7 +108,6 @@ def run_checkov(k8s_dir: Path, junit_path: Path) -> dict:
         "--framework",
         "kubernetes",
         "--skip-download",
-        "--quiet",
         "--output",
         "json",
         "--output",
@@ -130,7 +138,7 @@ def collect_manifests(k8s_dir: Path, checks: list[dict]) -> list[dict]:
     """Recopila inventario de archivos YAML en k8s/ y estadisticas por archivo."""
     stats_by_file: dict[str, dict[str, int]] = {}
     for chk in checks:
-        rel = _rel_path(chk["archivo"])
+        rel = _rel_path(chk["archivo"], k8s_dir)
         bucket = stats_by_file.setdefault(rel, {"PASSED": 0, "FAILED": 0, "SKIPPED": 0})
         bucket[chk["estado"]] = bucket.get(chk["estado"], 0) + 1
 
@@ -165,7 +173,27 @@ def collect_manifests(k8s_dir: Path, checks: list[dict]) -> list[dict]:
     return manifests
 
 
-def normalize_checks(checkov_data: dict) -> list[dict]:
+CLUSTER_COMPONENT_CHECK_PATTERNS = (
+    "--",
+    "admission control plugin",
+    "api server",
+    "etcd",
+    "kubelet",
+    "encryption providers",
+    "kubernetes dashboard",
+    "tiller",
+)
+
+
+def classify_check_scope(check_name: str) -> str:
+    """Distingue controles aplicables a manifiestos de app vs componentes de cluster."""
+    lowered = check_name.lower()
+    if any(pattern in lowered for pattern in CLUSTER_COMPONENT_CHECK_PATTERNS):
+        return "Clúster"
+    return "Aplicación"
+
+
+def normalize_checks(checkov_data: dict, k8s_dir: Path) -> list[dict]:
     """Normaliza checks fallidos, omitidos y aprobados ordenados por prioridad."""
     items: list[dict] = []
     mapping = [
@@ -182,13 +210,15 @@ def normalize_checks(checkov_data: dict) -> list[dict]:
                 else "-"
             )
             suppress = (chk.get("check_result") or {}).get("suppress_comment") or ""
+            titulo = chk.get("check_name") or "-"
             items.append(
                 {
                     "estado": estado,
+                    "alcance": classify_check_scope(titulo),
                     "check_id": chk.get("check_id") or "-",
-                    "titulo": chk.get("check_name") or "-",
+                    "titulo": titulo,
                     "recurso": chk.get("resource") or "-",
-                    "archivo": _rel_path(chk.get("file_path") or ""),
+                    "archivo": _rel_path(chk.get("file_path") or "", k8s_dir),
                     "lineas": rango,
                     "nota": suppress,
                     "guia": chk.get("guideline") or "",
@@ -197,8 +227,13 @@ def normalize_checks(checkov_data: dict) -> list[dict]:
     return items
 
 
-def build_findings(checkov_data: dict, yamllint_data: dict, manifests: list[dict]) -> list[dict]:
-    """Construye hallazgos ejecutivos automáticos de endurecimiento y cumplimiento."""
+def build_findings(
+    checkov_data: dict,
+    yamllint_data: dict,
+    manifests: list[dict],
+    checks: list[dict],
+) -> list[dict]:
+    """Construye hallazgos ejecutivos claros sin exagerar alcance ni verificaciones."""
     findings: list[dict] = []
     if yamllint_data["errors"] == 0 and yamllint_data["warnings"] == 0:
         findings.append(
@@ -218,13 +253,23 @@ def build_findings(checkov_data: dict, yamllint_data: dict, manifests: list[dict
             }
         )
 
+    app_passed = sum(1 for c in checks if c["alcance"] == "Aplicación" and c["estado"] == "PASSED")
+    cluster_passed = sum(1 for c in checks if c["alcance"] == "Clúster" and c["estado"] == "PASSED")
+
     if checkov_data["failed"] == 0 and checkov_data["parsing_errors"] == 0:
         findings.append(
             {
                 "nivel": "PASS",
                 "texto": (
-                    f"Checkov ({checkov_data['checkov_version']}): {checkov_data['passed']} controles "
-                    f"aprobados y 0 fallidos en {checkov_data['resource_count']} recursos Kubernetes."
+                    f"Checkov ({checkov_data['checkov_version']}): sin fallos "
+                    f"({checkov_data['failed']} fallidos, {checkov_data['parsing_errors']} errores de parseo) "
+                    f"en {checkov_data['resource_count']} recursos Kubernetes. "
+                    f"Controles que evalúan la aplicación ({app_passed}): usuario no-root / UID alto, "
+                    "sistema de archivos raíz de solo lectura, sin privilegios ni escalación, "
+                    "límites/requests de CPU y memoria, probes, perfil seccomp, secretos como archivo "
+                    "(CKV_K8S_35), namespace distinto de default y presencia de NetworkPolicy "
+                    f"(los otros {cluster_passed} corresponden a reglas de clúster como API server, etcd o kubelet "
+                    "que pasan al no aplicar a un Deployment)."
                 ),
             }
         )
@@ -252,11 +297,12 @@ def build_findings(checkov_data: dict, yamllint_data: dict, manifests: list[dict
 
     findings.append(
         {
-            "nivel": "PASS",
+            "nivel": "CONFIGURADO",
             "texto": (
-                "Endurecimiento clave verificado: Pod Security Standards restricted, usuario no-root (10001), "
-                "filesystem de solo lectura, capacidades ALL removidas, NetworkPolicy Ingress/Egress y "
-                "secretos montados como archivo via Spring configtree (CKV_K8S_35)."
+                "Endurecimiento configurado en manifiestos (revisado manualmente): etiquetas Pod Security "
+                "Standards (restricted) en k8s/namespace.yaml y reglas Ingress (TCP 8080) / Egress "
+                "(PostgreSQL 5432, DNS 53) en k8s/networkpolicy.yaml. Checkov únicamente verifica que exista "
+                "una NetworkPolicy asociada (CKV2_K8S_6), no valida sus puertos ni las etiquetas PSS."
             ),
         }
     )
@@ -326,6 +372,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
         .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
         .badge-ko { background: var(--ko-bg); color: var(--ko-fg); }
+        .badge-info { background: #ede9fe; color: #5b21b6; }
         ul.findings { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
         ul.findings li { line-height: 1.45; }
         .muted { color: var(--muted); font-size: 0.84rem; }
@@ -367,6 +414,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <option value="SKIPPED">Solo SKIPPED</option>
                 <option value="PASSED">Solo PASSED</option>
             </select>
+            <select id="filtro-alcance" class="select-filter">
+                <option value="ALL">Todo alcance (app + clúster)</option>
+                <option value="Aplicación">Solo controles de aplicación</option>
+                <option value="Clúster">Solo controles de clúster</option>
+            </select>
             <select id="filtro-archivo" class="select-filter">
                 <option value="ALL">Todos los archivos</option>
             </select>
@@ -376,6 +428,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <thead>
                 <tr>
                     <th>Estado</th>
+                    <th>Alcance</th>
                     <th>Check ID</th>
                     <th>Regla evaluada</th>
                     <th>Recurso</th>
@@ -440,6 +493,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function badgeClass(status) {
         if (status === "PASS" || status === "PASSED") return "badge badge-ok";
         if (status === "AVISO" || status === "SKIPPED" || status === "warning") return "badge badge-warn";
+        if (status === "CONFIGURADO" || status === "INFO" || status === "Aplicación" || status === "Clúster") return "badge badge-info";
         return "badge badge-ko";
     }
 
@@ -452,16 +506,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const badgeHero = el(
         "span",
         "badge badge-hero " + (okGeneral ? "badge-ok" : "badge-ko"),
-        okGeneral ? "AUDITORÍA APROBADA" : "HALLAZGOS DETECTADOS"
+        okGeneral ? "SIN FALLOS EN AUDITORÍA" : "HALLAZGOS DETECTADOS"
     );
     document.getElementById("badge-general").appendChild(badgeHero);
 
     const kpiDefs = [
-        ["Controles aprobados", data.resumen.passed, "ok"],
+        ["Resultado Checkov", okGeneral ? "Sin fallos" : "Con fallos", okGeneral ? "ok" : "ko"],
+        ["Controles de app", data.resumen.app_passed, "ok"],
         ["Controles fallidos", data.resumen.failed, data.resumen.failed > 0 ? "ko" : "ok"],
         ["Omitidos justificados", data.resumen.skipped, data.resumen.skipped > 0 ? "warn" : ""],
         ["Manifiestos YAML", data.manifiestos.length, ""],
-        ["Recursos evaluados", data.resumen.resource_count, ""],
         ["Incidencias yamllint", data.yamllint.errors + data.yamllint.warnings, (data.yamllint.errors + data.yamllint.warnings) > 0 ? "ko" : "ok"]
     ];
     const kpiContainer = document.getElementById("kpis");
@@ -488,12 +542,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderChecks() {
         const query = document.getElementById("filtro-texto").value.trim().toLowerCase();
         const estado = document.getElementById("filtro-estado").value;
+        const alcance = document.getElementById("filtro-alcance").value;
         const archivo = fileFilter.value;
         const tbody = document.getElementById("tbody-checks");
         tbody.textContent = "";
 
         const filtered = data.checks.filter(function (c) {
             if (estado !== "ALL" && c.estado !== estado) return false;
+            if (alcance !== "ALL" && c.alcance !== alcance) return false;
             if (archivo !== "ALL" && c.archivo !== archivo) return false;
             if (!query) return true;
             return (
@@ -510,7 +566,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (filtered.length === 0) {
             const tr = el("tr");
             const td = el("td", "muted", "No hay controles que coincidan con el filtro seleccionado.");
-            td.colSpan = 5;
+            td.colSpan = 6;
             tr.appendChild(td);
             tbody.appendChild(tr);
             return;
@@ -521,6 +577,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             const tdEstado = el("td");
             tdEstado.appendChild(el("span", badgeClass(c.estado), c.estado));
             tr.appendChild(tdEstado);
+
+            const tdAlcance = el("td");
+            tdAlcance.appendChild(el("span", badgeClass(c.alcance), c.alcance || "Aplicación"));
+            tr.appendChild(tdAlcance);
 
             const tdId = el("td");
             tdId.appendChild(el("code", "", c.check_id));
@@ -556,6 +616,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     document.getElementById("filtro-texto").addEventListener("input", renderChecks);
     document.getElementById("filtro-estado").addEventListener("change", renderChecks);
+    document.getElementById("filtro-alcance").addEventListener("change", renderChecks);
     fileFilter.addEventListener("change", renderChecks);
     renderChecks();
 
@@ -642,9 +703,12 @@ def main() -> int:
 
     yamllint_data = run_yamllint(args.k8s_dir, args.yamllint_config)
     checkov_data = run_checkov(args.k8s_dir, junit_path)
-    checks = normalize_checks(checkov_data)
+    checks = normalize_checks(checkov_data, args.k8s_dir)
     manifests = collect_manifests(args.k8s_dir, checks)
-    findings = build_findings(checkov_data, yamllint_data, manifests)
+    findings = build_findings(checkov_data, yamllint_data, manifests, checks)
+
+    app_passed = sum(1 for c in checks if c["alcance"] == "Aplicación" and c["estado"] == "PASSED")
+    cluster_passed = sum(1 for c in checks if c["alcance"] == "Clúster" and c["estado"] == "PASSED")
 
     passed_gate = (
         yamllint_data["errors"] == 0
@@ -660,6 +724,8 @@ def main() -> int:
         "resumen": {
             "estado_general": "PASS" if passed_gate else "FAIL",
             "passed": checkov_data["passed"],
+            "app_passed": app_passed,
+            "cluster_passed": cluster_passed,
             "failed": checkov_data["failed"],
             "skipped": checkov_data["skipped"],
             "parsing_errors": checkov_data["parsing_errors"],
@@ -674,8 +740,12 @@ def main() -> int:
 
     print(
         f"[K8s QA] yamllint: {yamllint_data['errors']} errores, {yamllint_data['warnings']} advertencias | "
-        f"Checkov {checkov_data['checkov_version']}: {checkov_data['passed']} aprobados, "
-        f"{checkov_data['failed']} fallidos, {checkov_data['skipped']} omitidos"
+        f"Checkov {checkov_data['checkov_version']}: sin fallos ({checkov_data['failed']} fallidos, "
+        f"{checkov_data['skipped']} omitido, {app_passed} controles de app / {cluster_passed} de clúster)"
+        if passed_gate
+        else f"[K8s QA] yamllint: {yamllint_data['errors']} errores, {yamllint_data['warnings']} advertencias | "
+        f"Checkov {checkov_data['checkov_version']}: {checkov_data['failed']} fallidos, "
+        f"{checkov_data['skipped']} omitidos"
     )
     print(f"[K8s QA] Reporte HTML: {html_path}")
     print(f"[K8s QA] Reporte JUnit: {junit_path}")
