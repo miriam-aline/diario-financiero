@@ -1,5 +1,6 @@
 package com.diariofinanciero.domain;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,6 +12,10 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "categoria")
+@SuppressFBWarnings(
+        value = "CT_CONSTRUCTOR_THROW",
+        justification = "Domain constructors validate required values and are not subclassable finalizer-sensitive types"
+)
 public class Categoria {
 
     private static final int MAX_NOMBRE = 100;

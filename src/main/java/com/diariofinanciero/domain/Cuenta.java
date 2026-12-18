@@ -1,5 +1,6 @@
 package com.diariofinanciero.domain;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,6 +14,10 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "cuenta")
+@SuppressFBWarnings(
+        value = "CT_CONSTRUCTOR_THROW",
+        justification = "Domain constructors validate required values and are not subclassable finalizer-sensitive types"
+)
 public class Cuenta {
 
     private static final int MAX_NOMBRE = 100;

@@ -1,5 +1,6 @@
 package com.diariofinanciero.service;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,10 @@ public class RespaldoService {
     private final JdbcTemplate jdbcTemplate;
     private final Path directorioRespaldos;
 
+    @SuppressFBWarnings(
+            value = "EI_EXPOSE_REP2",
+            justification = "JdbcTemplate is an injected Spring dependency and is not exposed by this service"
+    )
     public RespaldoService(
             JdbcTemplate jdbcTemplate,
             @Value("${diario.respaldos.directorio:./backups}") String directorioConfigurado
@@ -80,6 +85,7 @@ public class RespaldoService {
         try (Stream<Path> archivos = Files.list(directorioRespaldos)) {
             return archivos
                     .filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName() != null)
                     .filter(p -> PATRON_NOMBRE_VALIDO.matcher(p.getFileName().toString()).matches())
                     .map(this::describirArchivo)
                     .sorted(Comparator.comparing(ArchivoRespaldo::fechaCreacion).reversed())
@@ -106,6 +112,9 @@ public class RespaldoService {
 
     private Path resolverDentroDeDirectorio(String nombreArchivo) {
         Path soloNombre = Path.of(nombreArchivo).getFileName();
+        if (soloNombre == null) {
+            throw new IllegalArgumentException("Nombre de respaldo no válido");
+        }
         Path resuelto = directorioRespaldos.resolve(soloNombre).normalize();
         String prefijoSeguro = directorioRespaldos.toString() + File.separator;
         if (!resuelto.toString().startsWith(prefijoSeguro)) {
@@ -119,7 +128,11 @@ public class RespaldoService {
             long bytes = Files.size(ruta);
             Instant modificado = Files.getLastModifiedTime(ruta).toInstant();
             LocalDateTime fecha = LocalDateTime.ofInstant(modificado, ZoneId.systemDefault());
-            return new ArchivoRespaldo(ruta.getFileName().toString(), fecha, bytes, formatearTamano(bytes));
+            Path nombre = ruta.getFileName();
+            if (nombre == null) {
+                throw new IllegalArgumentException("Ruta de respaldo sin nombre de archivo");
+            }
+            return new ArchivoRespaldo(nombre.toString(), fecha, bytes, formatearTamano(bytes));
         } catch (IOException ex) {
             throw new IllegalStateException("No se pudieron leer los metadatos del respaldo", ex);
         }

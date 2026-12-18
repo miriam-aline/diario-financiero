@@ -20,4 +20,12 @@ public record ResumenPresupuestosMes(
         EstadoPresupuesto estadoGlobal,
         List<ResumenCategoriaPresupuesto> categorias
 ) {
+    public ResumenPresupuestosMes {
+        categorias = List.copyOf(categorias);
+    }
+
+    @Override
+    public List<ResumenCategoriaPresupuesto> categorias() {
+        return List.copyOf(categorias);
+    }
 }
