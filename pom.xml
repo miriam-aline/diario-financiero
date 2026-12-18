@@ -234,6 +234,9 @@
     <profiles>
         <profile>
             <id>gatling</id>
+            <properties>
+                <gatling.simulationClass>com.diariofinanciero.gatling.DiarioSmokeSimulation</gatling.simulationClass>
+            </properties>
             <dependencies>
                 <dependency>
                     <groupId>io.gatling.highcharts</groupId>
@@ -268,7 +271,7 @@
                         <artifactId>gatling-maven-plugin</artifactId>
                         <version>${gatling-maven-plugin.version}</version>
                         <configuration>
-                            <simulationClass>com.diariofinanciero.gatling.DiarioSmokeSimulation</simulationClass>
+                            <simulationClass>${gatling.simulationClass}</simulationClass>
                         </configuration>
                     </plugin>
                 </plugins>
